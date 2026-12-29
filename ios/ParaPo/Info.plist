@@ -26,8 +26,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array><string>location</string></array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ParaPo uses your precise location to show the distance to your stop and alert you on screen while your trip is open.</string>
+	<string>ParaPo uses your precise location to show the distance to your stop and alert you on screen during live trips, even when the screen is locked.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

@@ -1,8 +1,10 @@
+import { useText } from '../../language';
 import React from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { ChevronRight, Info, Moon, ShieldCheck } from 'lucide-react-native';
 import { useAppDispatch, usePreview } from '../../store';
-import { saveSettings } from '../../store/persistence';
+import { Languages } from '../onboarding/Welcome';
+import { saveLanguage, saveSettings } from '../../store/persistence';
 import {
   BrandHeader,
   Page,
@@ -18,15 +20,17 @@ const topics = [
   {
     title: 'How ParaPo works',
     icon: Info,
-    body: 'Choose a stop and radius. Start a live trip for a visual alert while ParaPo is open, or preview without GPS. There is no sound, vibration or background alert.',
+    body: 'Live trips use GPS and notifications. Repeat sends one more alert after 30 seconds. Sound and vibration follow device settings. Force-stopping the app stops tracking.',
   },
   {
     title: 'Privacy',
     icon: ShieldCheck,
-    body: 'Live trips use precise location while the trip screen is open. Your route and GPS readings are never saved. Your saved places, settings and trips are stored on this device. Recent searches reset on reload.',
+    body: 'Live trips use precise location in the background. We save the destination and alarm for recovery on this device. Your route and GPS readings are never saved.',
   },
 ];
 export function Settings() {
+  const t = useText();
+  const language = usePreview(s => s.language);
   const dispatch = useAppDispatch(),
     c = useColors(),
     dark = usePreview(s => s.dark),
@@ -34,29 +38,34 @@ export function Settings() {
   return (
     <Page>
       <BrandHeader />
-      <Text className={pageTitle}>Settings</Text>
-      <Text className={heading}>Appearance</Text>
+      <Text className={pageTitle}>{t('Settings')}</Text>
+      <Text className={heading}>{t('Language')}</Text>
+      <Languages
+        language={language ?? 'en'}
+        choose={value => dispatch(saveLanguage(value))}
+      />
+      <Text className={heading}>{t('Appearance')}</Text>
       <View className="rounded-panel bg-surface px-4 py-1">
         <Toggle
           icon={Moon}
-          title="Dark mode"
+          title={t('Dark mode')}
           value={dark}
           onChange={value => dispatch(saveSettings({ dark: value }))}
         />
       </View>
-      <Text className={heading}>Alarm defaults</Text>
+      <Text className={heading}>{t('Alarm defaults')}</Text>
       <Preferences
         grouped
         alarm={alarm}
         onChange={a => dispatch(saveSettings(a))}
       />
-      <Text className={heading}>About</Text>
+      <Text className={heading}>{t('About')}</Text>
       <View className="rounded-panel bg-surface px-4">
         {topics.map(({ title, icon: Icon, body }, index) => (
           <Pressable
-            key={title}
+            key={t(title)}
             accessibilityRole="button"
-            onPress={() => Alert.alert(title, body)}
+            onPress={() => Alert.alert(t(title), t(body))}
             className={
               'min-h-[50px] flex-row items-center gap-3 active:opacity-60 ' +
               (index ? 'border-t-hairline border-divider' : '')
@@ -64,14 +73,14 @@ export function Settings() {
           >
             <Icon color={c.muted} size={21} />
             <Text className="flex-1 font-poppins-semi text-[15px] text-ink">
-              {title}
+              {t(title)}
             </Text>
             <ChevronRight color={c.muted} size={18} />
           </Pressable>
         ))}
       </View>
       <Text className="text-center font-poppins text-[13px] text-muted">
-        Settings are saved on this device.
+        {t('Settings are saved on this device.')}
       </Text>
     </Page>
   );

@@ -1,40 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import type { Point } from './distance';
+import type { Routes } from '../navigation/types';
+import { usePreview } from '../store';
 import { monitor, type Reading } from './monitor';
-import { locationWatch } from './native';
+import { locationWatch, recoverTrip } from './native';
 
-export function useLiveTrip(
-  destination: Point,
-  radius: number,
-  paused: boolean,
-) {
+export function useLiveTrip(params: Routes['Live'], paused: boolean) {
   const focused = useIsFocused();
+  const filipino = usePreview(s => s.language === 'fil');
+  const config = JSON.stringify({ ...params, filipino });
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [reading, setReading] = useState<Reading>({ status: 'waiting' });
   const [attempt, setAttempt] = useState(0);
   const requested = useRef(false);
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'background') setActive(false);
-      if (state === 'active') setActive(true);
-    });
-    return () => subscription.remove();
-  }, []);
-  const running = active && focused && !paused;
+  const running = focused && !paused;
   useEffect(() => {
     if (!running) {
       setReading({ status: 'waiting' });
       return;
     }
-    const watch = locationWatch(!requested.current);
+    const watch = locationWatch(!requested.current, config);
     requested.current = true;
-    return monitor(destination, radius, watch, setReading);
-  }, [running, destination, radius, attempt]);
+    const stop = monitor(params.place, params.alarm.radius, watch, setReading);
+    let closed = false;
+    // Native monitoring continues while JS sleeps. Reconcile a missed arrival on return.
+    const subscription = AppState.addEventListener('change', state => {
+      setActive(state === 'active');
+      if (state === 'active') {
+        recoverTrip()
+          .then(trip => {
+            if (!closed && trip?.name === 'Arrival')
+              setReading({ status: 'arrived', meters: 0, accuracy: 0 });
+          })
+          .catch(() => {});
+      }
+    });
+    setActive(AppState.currentState !== 'background');
+    return () => {
+      closed = true;
+      subscription.remove();
+      stop();
+    };
+  }, [running, params, config, attempt]);
   return {
     reading,
-    running,
+    running: running && active,
     retry: () => {
       requested.current = false;
       setAttempt(value => value + 1);

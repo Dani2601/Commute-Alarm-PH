@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Text, View, useWindowDimensions } from 'react-native';
 
 // Move the type above the artwork when larger text needs more space.
-export function Jeepney() {
+export function Jeepney({ filipino = false }: { filipino?: boolean }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 355;
   return (
@@ -12,7 +12,7 @@ export function Jeepney() {
           Saan ang biyahe?
         </Text>
         <Text className="font-poppins-medium text-[14px] text-skySubtitle">
-          Never miss your stop.
+          {filipino ? 'Huwag lumampas sa babaan.' : 'Never miss your stop.'}
         </Text>
       </View>
       <View className="w-full aspect-[1.89]">

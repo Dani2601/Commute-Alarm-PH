@@ -1,0 +1,226 @@
+package com.parapo
+
+import android.Manifest
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.*
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.WritableMap
+import org.json.JSONObject
+import kotlin.math.*
+
+/** One user-started, visible trip. The React bridge is only a display subscriber. */
+class TripService : Service(), LocationListener {
+  companion object {
+    private const val TRACK = 410
+    private const val ARRIVAL = 411
+    private const val TRACK_CHANNEL = "live"
+    private val handler = Handler(Looper.getMainLooper())
+    private var instance: TripService? = null
+    var session: String? = null
+    var send: ((WritableMap) -> Unit)? = null
+    val running get() = instance?.active == true
+    private var repeatAlert: Runnable? = null
+
+    private fun channel(config: JSONObject) =
+      if (config.getJSONObject("alarm").getBoolean("vibration")) "arrival-vibrate" else "arrival"
+
+    fun alertsEnabled(context: Context, config: String): Boolean {
+      val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+      if (!manager.areNotificationsEnabled()) return false
+      if (Build.VERSION.SDK_INT >= 26) {
+        val id = channel(JSONObject(config))
+        val vibrate = id == "arrival-vibrate"
+        val name = if (vibrate) "Arrival with vibration" else "Arrival"
+        manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+          enableVibration(vibrate)
+        })
+        manager.createNotificationChannel(NotificationChannel(TRACK_CHANNEL, "Live trip", NotificationManager.IMPORTANCE_LOW))
+        return manager.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
+      }
+      return true
+    }
+
+    fun refresh() { instance?.checkReady() }
+    fun stop(context: Context, id: String) {
+      if (session != id) return
+      session = null
+      send = null
+      instance?.detach()
+      context.stopService(Intent(context, TripService::class.java))
+    }
+
+    fun clear(context: Context) {
+      session?.let { stop(context, it) }
+      repeatAlert?.let { handler.removeCallbacks(it) }
+      repeatAlert = null
+      context.getSystemService(NotificationManager::class.java)?.cancel(ARRIVAL)
+      context.getSharedPreferences("trip", 0).edit().clear().apply()
+    }
+  }
+
+  private lateinit var config: JSONObject
+  private val alarm get() = config.getJSONObject("alarm")
+  private val place get() = config.getJSONObject("place")
+  private val filipino get() = config.optBoolean("filipino")
+  private val gps by lazy { getSystemService(LocationManager::class.java) }
+  private var id = ""
+  private var active = false
+  private var interval = 0L
+  private var last = 0L
+  override fun onBind(intent: Intent?) = null
+
+  @Suppress("DEPRECATION")
+  private fun notification(arrival: Boolean): Notification {
+    val channelId = if (arrival) channel(config) else TRACK_CHANNEL
+    val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId)
+      else Notification.Builder(this)
+    val launch = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
+      .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val title = if (arrival) "Para po!" else if (filipino) "Aktibong biyahe" else "Live trip"
+    val radius = alarm.getInt("radius")
+    val body = if (arrival) {
+      if (filipino) "Nasa loob ka ng $radius m mula sa babaan." else "Within $radius m of your stop."
+    } else if (filipino) "I-tap para buksan ang biyahe." else "Tap to manage tracking."
+    if (arrival && Build.VERSION.SDK_INT < 26) {
+      builder.setDefaults(Notification.DEFAULT_SOUND or
+        (if (alarm.getBoolean("vibration")) Notification.DEFAULT_VIBRATE else 0))
+        .setPriority(Notification.PRIORITY_HIGH)
+    }
+    return builder.setSmallIcon(android.R.drawable.ic_menu_mylocation)
+      .setContentTitle(title).setContentText(body).setContentIntent(launch)
+      .setVisibility(Notification.VISIBILITY_PRIVATE)
+      .setOngoing(!arrival).setAutoCancel(arrival).build()
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val raw = intent?.getStringExtra("config") ?: return START_NOT_STICKY
+    detach()
+    id = intent.getStringExtra("session") ?: ""
+    config = JSONObject(raw)
+    try {
+      startForeground(TRACK, notification(false))
+      if (id != session) {
+        stopSelf(startId)
+        return START_NOT_STICKY
+      }
+      instance = this
+      active = true
+      last = 0
+      getSharedPreferences("trip", 0).edit().putString("config", raw).putBoolean("arrived", false).apply()
+      if (checkReady()) {
+        emit("waiting")
+        listen(2000)
+      }
+    } catch (_: RuntimeException) {
+      fail("unavailable")
+    }
+    return START_NOT_STICKY
+  }
+
+  private fun checkReady(): Boolean {
+    if (!active || session != id) return false
+    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+      return fail("denied")
+    if (!alertsEnabled(this, config.toString())) return fail("notifications")
+    if (gps?.isProviderEnabled(LocationManager.GPS_PROVIDER) != true) return fail("disabled")
+    return true
+  }
+
+  private fun fail(reason: String): Boolean {
+    emit(reason)
+    detach()
+    stopSelf()
+    return false
+  }
+
+  private fun listen(target: Long) {
+    if (target == interval) return
+    interval = target
+    try {
+      gps?.requestLocationUpdates(LocationManager.GPS_PROVIDER, target, 0f, this, Looper.getMainLooper())
+    } catch (_: SecurityException) { fail("denied") }
+    catch (_: IllegalArgumentException) { fail("unavailable") }
+  }
+
+  private fun emit(status: String, fix: Location? = null, low: Boolean = false) {
+    if (session != id) return
+    send?.invoke(Arguments.createMap().apply {
+      putString("session", id)
+      putString("status", status)
+      if (fix != null) {
+        putDouble("latitude", fix.latitude)
+        putDouble("longitude", fix.longitude)
+        putDouble("accuracy", fix.accuracy.toDouble())
+        putDouble("timestamp", fix.time.toDouble())
+        putDouble("interval", interval.toDouble())
+        putBoolean("lowBattery", low)
+      }
+    })
+  }
+
+  override fun onLocationChanged(fix: Location) {
+    if (!active || session != id || fix.time <= last ||
+        System.currentTimeMillis() - fix.time !in -1000L..14999L) return
+    last = fix.time
+    val radius = alarm.getInt("radius")
+    val valid = fix.hasAccuracy() && fix.accuracy > 0 && fix.accuracy <= min(100f, radius / 2f)
+      && fix.latitude in -90.0..90.0 && fix.longitude in -180.0..180.0
+    val lat = Math.toRadians(fix.latitude)
+    val dest = Math.toRadians(place.getDouble("latitude"))
+    val lon = Math.toRadians(fix.longitude - place.getDouble("longitude"))
+    val a = sin((lat - dest)/2).pow(2) + cos(lat)*cos(dest)*sin(lon/2).pow(2)
+    val meters = 12742017.6 * asin(sqrt(a.coerceIn(0.0, 1.0)))
+    if (valid && meters + fix.accuracy <= radius) {
+      detach()
+      getSharedPreferences("trip", 0).edit().putBoolean("arrived", true).apply()
+      val manager = getSystemService(NotificationManager::class.java)
+      val note = notification(true)
+      val post = Runnable {
+        try { manager?.notify(ARRIVAL, note) } catch (_: SecurityException) { /* revoked */ }
+      }
+      post.run()
+      if (alarm.getBoolean("repeat")) {
+        repeatAlert = post
+        handler.postDelayed(post, 30000)
+      }
+      emit("arrived")
+      stopSelf()
+      return
+    }
+    val battery = getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    val low = (battery != null && battery in 0..20) || getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    val gap = meters - radius
+    val seconds = when {
+      !valid || gap <= 250 -> 2
+      gap <= 1000 || fix.speed >= 20 -> 5
+      gap <= 5000 || fix.speed >= 10 -> 15
+      gap <= 20000 -> 60
+      else -> 120
+    }
+    listen(seconds * (if (low && seconds in 15..60 && fix.speed < 10) 1250L else 1000L))
+    if (active) emit("fix", fix, low)
+  }
+
+  override fun onProviderDisabled(provider: String) { if (active) fail("disabled") }
+  override fun onProviderEnabled(provider: String) {}
+  @Deprecated("Legacy listener")
+  override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+
+  private fun detach() {
+    active = false
+    interval = 0
+    try { gps?.removeUpdates(this) } catch (_: SecurityException) {}
+  }
+
+  override fun onDestroy() {
+    detach()
+    if (instance === this) instance = null
+    super.onDestroy()
+  }
+}

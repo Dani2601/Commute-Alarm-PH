@@ -1,6 +1,8 @@
 # SQLite foundation
 
-ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and live and preview trip outcomes persist across launches. Search recents and active trips are session-only. Home, Work and School remain fixed shortcuts independent of bookmarks.
+ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and live and preview trip outcomes persist across launches. Search recents are session-only. Native trip recovery uses private Android SharedPreferences or iOS UserDefaults for the destination, alarm and arrival flag. No GPS samples are persisted. Home, Work and School remain fixed shortcuts independent of bookmarks.
+
+Version 2 adds a nullable settings.language field. A missing choice opens onboarding. Saving en or fil completes onboarding and preserves the other settings.
 
 ## Destination search
 
@@ -52,4 +54,4 @@ SELECT count(*) FROM saved_places;
 SELECT count(*) FROM trip_history;
 ```
 
-Expect version 1, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.
+Expect version 2, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.

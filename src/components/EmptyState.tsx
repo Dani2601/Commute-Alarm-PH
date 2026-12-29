@@ -1,3 +1,4 @@
+import { useText } from '../language';
 import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Path, Circle, G, Ellipse } from 'react-native-svg';
@@ -12,6 +13,7 @@ const messages = {
   error: ['Can’t load destinations', 'Your offline list is unavailable.'],
 };
 export function EmptyState({ kind }: { kind: keyof typeof messages }) {
+  const t = useText();
   const [title, detail] = messages[kind];
   return (
     <View className="items-center gap-2 py-4">
@@ -104,10 +106,10 @@ export function EmptyState({ kind }: { kind: keyof typeof messages }) {
         )}
       </Svg>
       <Text className="font-poppins-bold text-center text-[24px] text-ink">
-        {title}
+        {t(title)}
       </Text>
       <Text className="max-w-[300px] text-center font-poppins-medium text-[15px] text-muted">
-        {detail}
+        {t(detail)}
       </Text>
     </View>
   );

@@ -1,3 +1,4 @@
+import { useText } from '../../language';
 import React, { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { MapPin, Clock, Target, Repeat, Check, X } from 'lucide-react-native';
@@ -24,6 +25,7 @@ function dayLabel(time: number) {
 }
 
 function TripCard({ trip }: { trip: TripRecord }) {
+  const t = useText();
   const { place, alarm, status, endedAt } = trip;
   const nav = useNav(),
     c = useColors();
@@ -88,18 +90,18 @@ function TripCard({ trip }: { trip: TripRecord }) {
                 : 'text-muted')
             }
           >
-            {status}
+            {t(status)}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={'Repeat trip to ' + place.name}
+          accessibilityLabel={t('Repeat trip to') + ' ' + place.name}
           className="min-h-11 flex-row items-center gap-2 active:opacity-60"
           onPress={() => nav.navigate('Configure', { place, alarm })}
         >
           <Repeat size={19} color={c.accent} />
           <Text className="font-poppins-semi text-[14px] text-accent">
-            Repeat trip
+            {t('Repeat trip')}
           </Text>
         </Pressable>
       </View>
@@ -108,18 +110,21 @@ function TripCard({ trip }: { trip: TripRecord }) {
 }
 
 export function History() {
+  const t = useText();
   const dispatch = useAppDispatch();
   const history = usePreview(s => s.history);
   const [filter, setFilter] = useState<(typeof filters)[number]>('All');
-  const trips = history.filter(t => filter === 'All' || filter === t.status);
+  const trips = history.filter(
+    trip => filter === 'All' || filter === trip.status,
+  );
   return (
     <Page>
-      <BrandHeader compact />
-      <Text className={pageTitle}>Trip History</Text>
+      <BrandHeader />
+      <Text className={pageTitle}>{t('Trip History')}</Text>
       <View className="flex-row rounded-xl bg-surface">
         {filters.map(label => (
           <Pressable
-            key={label}
+            key={t(label)}
             accessibilityRole="button"
             accessibilityState={{ selected: filter === label }}
             onPress={() => setFilter(label)}
@@ -134,7 +139,7 @@ export function History() {
                 (filter === label ? 'text-white' : 'text-muted')
               }
             >
-              {label}
+              {t(label)}
             </Text>
           </Pressable>
         ))}
@@ -142,8 +147,8 @@ export function History() {
       {!trips.length && (
         <Text className="rounded-panel bg-surface p-4 text-center font-poppins text-muted">
           {history.length
-            ? 'No ' + filter.toLowerCase() + ' trips yet.'
-            : 'Your trips will appear here.'}
+            ? t('No ' + filter.toLowerCase() + ' trips yet.')
+            : t('Your trips will appear here.')}
         </Text>
       )}
       {trips.map((trip, i) => {
@@ -151,7 +156,7 @@ export function History() {
         return (
           <React.Fragment key={trip.endedAt + '-' + i}>
             {(!i || dayLabel(trips[i - 1].endedAt) !== day) && (
-              <Text className={heading}>{day}</Text>
+              <Text className={heading}>{t(day)}</Text>
             )}
             <TripCard trip={trip} />
           </React.Fragment>
@@ -163,12 +168,14 @@ export function History() {
           className="min-h-11 items-center justify-center active:opacity-60"
           onPress={() =>
             Alert.alert(
-              'Clear trip history?',
-              'This removes all completed and cancelled trips from this device.',
+              t('Clear trip history?'),
+              t(
+                'This removes all completed and cancelled trips from this device.',
+              ),
               [
-                { text: 'Cancel', style: 'cancel' },
+                { text: t('Cancel'), style: 'cancel' },
                 {
-                  text: 'Clear history',
+                  text: t('Clear history'),
                   style: 'destructive',
                   onPress: () => dispatch(clearHistory),
                 },
@@ -177,7 +184,7 @@ export function History() {
           }
         >
           <Text className="font-poppins-semi text-accent">
-            Clear trip history
+            {t('Clear trip history')}
           </Text>
         </Pressable>
       )}

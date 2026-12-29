@@ -21,12 +21,15 @@ type Operation = ThunkAction<
 export const restore: Operation = async dispatch => {
   try {
     const db = await getDatabase();
-    const [settings, saved, history] = await Promise.all([
+    const [settings, saved, history, language] = await Promise.all([
       db.settings.read(),
       db.savedPlaces.list(),
       db.history.list(),
+      db.profile.language(),
     ]);
-    dispatch(storageActions.restored({ ...settings, saved, history }));
+    dispatch(
+      storageActions.restored({ ...settings, saved, history, language }),
+    );
     return true;
   } catch {
     return false;
@@ -52,6 +55,13 @@ function persist(
         return false;
       }
     });
+}
+
+export function saveLanguage(language: 'en' | 'fil') {
+  return persist('language', async db => {
+    await db.profile.save(language);
+    return storageActions.languageSaved(language);
+  });
 }
 
 export function saveSettings(patch: Partial<Alarm> & { dark?: boolean }) {

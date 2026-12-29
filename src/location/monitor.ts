@@ -1,17 +1,23 @@
 import { distanceMeters, validPoint, type Fix, type Point } from './distance';
 
 export type Problem =
+  | 'notifications'
   | 'denied'
   | 'approximate'
   | 'restricted'
   | 'disabled'
   | 'unavailable';
 export type LocationEvent =
-  | ({ status: 'fix' } & Fix)
-  | { status: 'waiting' | Problem };
+  | ({ status: 'fix'; interval?: number; lowBattery?: boolean } & Fix)
+  | { status: 'waiting' | 'arrived' | Problem };
 export type Reading =
   | { status: 'waiting' | 'weak' | 'stale' | Problem }
-  | { status: 'active' | 'arrived'; meters: number; accuracy: number };
+  | {
+      status: 'active' | 'arrived';
+      meters: number;
+      accuracy: number;
+      lowBattery?: boolean;
+    };
 export type Watch = (receive: (event: LocationEvent) => void) => () => void;
 export const freshnessMs = 15000;
 
@@ -33,6 +39,12 @@ export function monitor(
   }
   function receive(event: LocationEvent) {
     if (stopped) return;
+    if (event.status === 'arrived') {
+      stopped = true;
+      clearTimeout(timeout);
+      update({ status: 'arrived', meters: 0, accuracy: 0 });
+      return;
+    }
     if (event.status !== 'fix') {
       clearTimeout(timeout);
       update({ status: event.status });
@@ -48,7 +60,7 @@ export function monitor(
     )
       return;
     lastTimestamp = event.timestamp;
-    expireAfter(freshnessMs - Math.max(age, 0));
+    expireAfter(freshnessMs + (event.interval ?? 0) - Math.max(age, 0));
     const accuracy = event.accuracy;
     if (
       !validPoint(event) ||
@@ -69,7 +81,12 @@ export function monitor(
       stopped = true;
       clearTimeout(timeout);
     }
-    update({ status: arrived ? 'arrived' : 'active', meters, accuracy });
+    update({
+      status: arrived ? 'arrived' : 'active',
+      meters,
+      accuracy,
+      lowBattery: event.lowBattery,
+    });
   }
   receive({ status: 'waiting' });
   const unsubscribe = watch(receive);

@@ -23,7 +23,7 @@ Run `npm test -- --watchman=false --runInBand __tests__/database.test.js` to tes
 - Use [preview.test.ts](../../__tests__/preview.test.ts) for session state, defaults and distance formatting. Give every stateful test its own store.
 - Use [App.test.tsx](../../__tests__/App.test.tsx) for screen behavior with React Native Testing Library. Keep real navigation and Redux providers. Select buttons by role and accessible name, fields by label and content by visible text. Await rendering and interactions. Avoid calling component props directly.
 - Cover successful and unsuccessful paths. For a regression, reproduce the bug with a failing assertion and keep that test after the fix. Check observable outcomes, including what must stay unchanged after cancellation.
-- The current flows cover search and empty results, saved places, defaults, dark mode, pausing and resuming, closer reminders, cancellation and completed trip history. Preview simulates arrival. Test [foreground GPS](location.md) separately using emulator locations.
+- The current flows cover search and empty results, saved places, defaults, dark mode, pausing and resuming, closer reminders, cancellation and completed trip history. Preview simulates arrival. Test [background alerts](location.md) separately using emulator locations.
 
 ## Pull requests
 

@@ -58,6 +58,18 @@ export function repositories(execute: Execute) {
         await execute('DELETE FROM saved_places WHERE destination_id=?', [id]);
       },
     },
+    profile: {
+      async language(): Promise<'fil' | 'en' | null> {
+        const { rows } = await execute(
+          'SELECT language FROM settings WHERE id=1',
+        );
+        const value = rows[0]?.language;
+        return value === 'en' || value === 'fil' ? value : null;
+      },
+      async save(language: 'fil' | 'en') {
+        await execute('UPDATE settings SET language=? WHERE id=1', [language]);
+      },
+    },
     settings: {
       async read() {
         const { rows } = await execute('SELECT * FROM settings WHERE id=1');

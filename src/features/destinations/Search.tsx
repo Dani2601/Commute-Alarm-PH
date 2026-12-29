@@ -1,3 +1,4 @@
+import { useText } from '../../language';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -74,6 +75,7 @@ function Destinations({
   select: (p: Place) => void;
   retry: () => void;
 }) {
+  const t = useText();
   const recentChoices = usePreview(s => s.recent),
     dispatch = useDispatch(),
     c = useColors();
@@ -82,7 +84,7 @@ function Destinations({
       <>
         <View className="flex-row items-center gap-3">
           <ActivityIndicator color={c.accent} />
-          <Text className={heading}>Loading destinations…</Text>
+          <Text className={heading}>{t('Loading destinations\u2026')}</Text>
         </View>
         <View className="rounded-panel bg-surface">
           {[0, 1, 2, 3].map(i => (
@@ -101,14 +103,14 @@ function Destinations({
     return (
       <>
         <EmptyState kind="error" />
-        <Button title="Try again" icon={RefreshCw} onPress={retry} />
+        <Button title={t('Try again')} icon={RefreshCw} onPress={retry} />
       </>
     );
   if (!items.length)
     return (
       <>
         <EmptyState kind="search" />
-        <Button title="Clear search" secondary onPress={clear} />
+        <Button title={t('Clear search')} secondary onPress={clear} />
       </>
     );
   const recent = query
@@ -120,13 +122,15 @@ function Destinations({
       {!query && recent.length > 0 && (
         <>
           <View className="flex-row items-center justify-between">
-            <Text className={heading}>Recent searches</Text>
+            <Text className={heading}>{t('Recent searches')}</Text>
             <Pressable
               accessibilityRole="button"
               hitSlop={10}
               onPress={() => dispatch(clearRecent())}
             >
-              <Text className="font-poppins-semi text-accent">Clear</Text>
+              <Text className="font-poppins-semi text-accent">
+                {t('Clear')}
+              </Text>
             </Pressable>
           </View>
           <Places items={recent} icon={Clock} onSelect={select} />
@@ -135,7 +139,7 @@ function Destinations({
       {results.length > 0 && (
         <>
           <Text className={heading}>
-            {query ? 'Search results' : 'Popular destinations'}
+            {t(query ? 'Search results' : 'Popular destinations')}
           </Text>
           <Places items={results} onSelect={select} />
         </>
@@ -145,6 +149,7 @@ function Destinations({
 }
 
 export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
+  const t = useText();
   const [query, setQuery] = useState(''),
     [picking, setPicking] = useState(false);
   const c = useColors(),
@@ -159,23 +164,23 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
     nav.navigate('Configure', { place });
   }
   return (
-    <Page title="Where to?" back badge={<DemoBadge />}>
+    <Page title={t('Where to?')} back badge={<DemoBadge />}>
       <View className="flex-row items-center gap-3 rounded-full bg-surface px-4">
         <Magnifier color={c.muted} size={22} />
         <TextInput
-          accessibilityLabel="Search destinations"
+          accessibilityLabel={t('Search destinations')}
           value={query}
           onChangeText={text => {
             setQuery(text);
             setPicking(false);
           }}
-          placeholder="Search a landmark or city"
+          placeholder={t('Search a landmark or city')}
           placeholderTextColor={c.muted}
           className="min-h-14 flex-1 font-poppins text-[15px] text-ink"
         />
         {!!query && (
           <Pressable
-            accessibilityLabel="Clear input"
+            accessibilityLabel={t('Clear input')}
             accessibilityRole="button"
             hitSlop={10}
             className="rounded-full bg-divider p-1"
@@ -231,7 +236,7 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
             <View className="flex-row items-center gap-2 rounded-full bg-surface px-4 py-2.5">
               <LocateFixed color={c.ink} size={19} />
               <Text className="font-poppins-semi text-[14px] text-ink">
-                Pick on map
+                {t('Pick on map')}
               </Text>
             </View>
           </Pressable>
@@ -239,9 +244,9 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
       </View>
       {pins.length ? (
         <>
-          <Text className={heading}>Choose a sample pin</Text>
+          <Text className={heading}>{t('Choose a sample pin')}</Text>
           <Button
-            title="Back to list"
+            title={t('Back to list')}
             secondary
             onPress={() => setPicking(false)}
           />

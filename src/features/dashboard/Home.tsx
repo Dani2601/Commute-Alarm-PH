@@ -1,3 +1,4 @@
+import { useText } from '../../language';
 import React from 'react';
 import { Text, Pressable, View } from 'react-native';
 import { AlarmClock } from 'lucide-react-native';
@@ -9,27 +10,29 @@ import { usePreview } from '../../store';
 import { useNav } from '../../navigation/types';
 
 export function Home() {
+  const t = useText();
+  const filipino = usePreview(s => s.language === 'fil');
   const nav = useNav(),
     history = usePreview(s => s.history);
   return (
     <Page>
       <BrandHeader />
-      <Jeepney />
+      <Jeepney filipino={filipino} />
       <Button
         icon={AlarmClock}
-        title="Set commute alarm"
+        title={t('Set commute alarm')}
         onPress={() => nav.navigate('Search')}
       />
       <View className="gap-2.5">
         <Text className="font-poppins-bold text-[18px] text-ink">
-          Quick destinations
+          {t('Quick destinations')}
         </Text>
         <Shortcuts />
       </View>
       <View className="gap-2.5">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="font-poppins-bold text-[18px] text-ink">
-            Recent trips
+            {t('Recent trips')}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -37,13 +40,13 @@ export function Home() {
             onPress={() => nav.navigate('Main', { screen: 'Trip History' })}
           >
             <Text className="font-poppins-medium text-[14px] text-accent">
-              View all
+              {t('View all')}
             </Text>
           </Pressable>
         </View>
         <Places
-          empty="Your trips will appear here."
-          items={history.slice(0, 3).map(t => t.place)}
+          empty={t('Your trips will appear here.')}
+          items={history.slice(0, 3).map(trip => trip.place)}
         />
       </View>
     </Page>

@@ -1,4 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Welcome } from '../features/onboarding/Welcome';
+import { Recovery } from '../features/trip-monitoring/Recovery';
+import { clearTrip, recoverTrip } from '../location/native';
+import { useText } from '../language';
 import { useWindowDimensions } from 'react-native';
 import {
   NavigationContainer,
@@ -53,6 +57,7 @@ const tabIcons = {
   Settings: renderIcon('Settings'),
 };
 function Main() {
+  const t = useText();
   const { width } = useWindowDimensions();
   const c = useColors();
   return (
@@ -67,6 +72,8 @@ function Main() {
         },
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
         tabBarIcon: tabIcons[route.name],
+        tabBarLabel: t(route.name),
+        tabBarAllowFontScaling: true,
       })}
     >
       <Tab.Screen name="Home" component={Home} />
@@ -77,10 +84,38 @@ function Main() {
   );
 }
 export function Root() {
-  const dark = usePreview(s => s.dark);
   return (
     <StorageGate>
-      <NavigationContainer theme={dark ? DarkTheme : DefaultTheme}>
+      <Router />
+    </StorageGate>
+  );
+}
+function Router() {
+  const language = usePreview(s => s.language);
+  const [trip, setTrip] = useState<Awaited<ReturnType<typeof recoverTrip>>>();
+  useEffect(() => {
+    recoverTrip()
+      .then(setTrip)
+      .catch(() => setTrip(null));
+  }, []);
+  const dark = usePreview(s => s.dark);
+  if (trip === undefined) return null;
+  const initialState = trip
+    ? { index: 1, routes: [{ name: 'Main' }, trip] }
+    : undefined;
+  return (
+    <NavigationContainer
+      initialState={initialState}
+      onStateChange={state => {
+        const current = state?.routes[state.index];
+        if (current && !['Live', 'Arrival', 'Recovery'].includes(current.name))
+          clearTrip();
+      }}
+      theme={dark ? DarkTheme : DefaultTheme}
+    >
+      {!language && !trip ? (
+        <Welcome />
+      ) : (
         <Stack.Navigator
           screenOptions={{
             headerShown: false,
@@ -95,10 +130,11 @@ export function Root() {
             component={Trip}
             options={{ statusBarStyle: 'light' }}
           />
+          <Stack.Screen name="Recovery" component={Recovery} />
           <Stack.Screen name="Live" component={Live} />
           <Stack.Screen name="Arrival" component={Arrival} />
         </Stack.Navigator>
-      </NavigationContainer>
-    </StorageGate>
+      )}
+    </NavigationContainer>
   );
 }

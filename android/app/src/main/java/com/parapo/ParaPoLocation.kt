@@ -2,10 +2,8 @@ package com.parapo
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Bundle
+import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.facebook.react.BaseReactPackage
@@ -28,9 +26,8 @@ class ParaPoLocationPackage : BaseReactPackage() {
 class ParaPoLocation(private val context: ReactApplicationContext) :
     ReactContextBaseJavaModule(context), LifecycleEventListener {
   private val main = Handler(Looper.getMainLooper())
-  private val manager = context.getSystemService(LocationManager::class.java)
-  private var listener: LocationListener? = null
-  private var session: String? = null
+  private var token: String? = null
+  private var pending: String? = null
 
   override fun getName() = NAME
   override fun initialize() {
@@ -38,97 +35,89 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
     context.addLifecycleEventListener(this)
   }
 
-  private fun emit(status: String, fix: Location? = null) {
-    val token = session ?: return
-    val event = Arguments.createMap().apply {
-      putString("session", token)
+  private fun emit(status: String) {
+    val id = token ?: return
+    context.emitDeviceEvent("ParaPoFix", Arguments.createMap().apply {
+      putString("session", id)
       putString("status", status)
-      if (fix != null) {
-        putDouble("latitude", fix.latitude)
-        putDouble("longitude", fix.longitude)
-        putDouble("accuracy", if (fix.hasAccuracy()) fix.accuracy.toDouble() else -1.0)
-        putDouble("timestamp", fix.time.toDouble())
-      }
-    }
-    context.emitDeviceEvent("ParaPoFix", event)
+    })
   }
 
-  private fun detach() {
-    val old = listener ?: return
-    listener = null
-    try {
-      manager?.removeUpdates(old)
-    } catch (_: SecurityException) {
-      // Permission was revoked while listening.
+  @ReactMethod
+  fun recovery(promise: Promise) {
+    main.post {
+      val state = context.getSharedPreferences("trip", 0)
+      promise.resolve(Arguments.createMap().apply {
+        putString("config", state.getString("config", null))
+        putBoolean("arrived", state.getBoolean("arrived", false))
+        putBoolean("running", TripService.running)
+      })
     }
   }
 
-  private fun subscribe() {
-    if (session == null || context.lifecycleState != LifecycleState.RESUMED) return
-    detach()
+  @ReactMethod
+  fun start(id: String, config: String) {
+    main.post {
+      token = id
+      pending = config
+      launch()
+    }
+  }
+
+  private fun launch() {
+    val config = pending ?: return
+    val id = token ?: return
+    if (context.lifecycleState != LifecycleState.RESUMED) return
+    pending = null
     if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
       val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
-      emit(if (coarse == PackageManager.PERMISSION_GRANTED) "approximate" else "denied")
-      return
+      return emit(if (coarse == PackageManager.PERMISSION_GRANTED) "approximate" else "denied")
     }
-    val gps = manager ?: return emit("unavailable")
-    val provider = LocationManager.GPS_PROVIDER
+    if (!TripService.alertsEnabled(context, config)) return emit("notifications")
+    TripService.session = id
+    TripService.send = { event -> context.emitDeviceEvent("ParaPoFix", event) }
+    val intent = Intent(context, TripService::class.java)
+      .putExtra("session", id).putExtra("config", config)
     try {
-      if (!gps.allProviders.contains(provider)) return emit("unavailable")
-      if (!gps.isProviderEnabled(provider)) return emit("disabled")
-      val updates = object : LocationListener {
-        override fun onLocationChanged(location: Location) {
-          if (listener === this) emit("fix", location)
-        }
-        override fun onProviderDisabled(name: String) {
-          if (listener === this) emit("disabled")
-        }
-        override fun onProviderEnabled(name: String) {
-          if (listener === this) emit("waiting")
-        }
-        @Deprecated("Required on older Android versions")
-        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-      }
-      listener = updates
-      emit("waiting")
-      gps.requestLocationUpdates(provider, 2000L, 0f, updates, Looper.getMainLooper())
-    } catch (_: SecurityException) {
-      detach()
-      emit("denied")
-    } catch (_: IllegalArgumentException) {
-      detach()
+      if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+      else context.startService(intent)
+    } catch (_: RuntimeException) {
       emit("unavailable")
     }
   }
 
   @ReactMethod
-  fun start(token: String) {
+  fun stop(id: String) {
     main.post {
-      session = token
-      subscribe()
-    }
-  }
-
-  @ReactMethod
-  fun stop(token: String) {
-    main.post {
-      if (session == token) {
-        session = null
-        detach()
+      if (token == id) {
+        pending = null
+        token = null
+        TripService.stop(context, id)
       }
     }
   }
 
-  override fun onHostPause() = detach()
-  override fun onHostResume() = subscribe()
-  override fun onHostDestroy() {
-    session = null
-    detach()
+  @ReactMethod
+  fun clear() {
+    main.post {
+      pending = null
+      token = null
+      TripService.clear(context)
+    }
   }
 
+  override fun onHostResume() {
+    launch()
+    TripService.refresh()
+  }
+  override fun onHostPause() {}
+  override fun onHostDestroy() {}
   override fun invalidate() {
     context.removeLifecycleEventListener(this)
-    main.post { onHostDestroy() }
+    main.post {
+      if (TripService.session == token) TripService.send = null
+      pending = null
+    }
     super.invalidate()
   }
 }
