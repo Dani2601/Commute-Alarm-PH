@@ -57,6 +57,7 @@ export function Page({
   tripPreview = false,
   badge,
   arrival = false,
+  live = false,
 }: {
   children: ReactNode;
   title?: string;
@@ -64,6 +65,7 @@ export function Page({
   tripPreview?: boolean;
   badge?: ReactNode;
   arrival?: boolean;
+  live?: boolean;
 }) {
   const c = useColors(),
     nav = useNav(),
@@ -74,7 +76,7 @@ export function Page({
         edges={
           back ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']
         }
-        className={arrival ? 'flex-1 bg-surface' : 'flex-1 bg-canvas'}
+        className={arrival || live ? 'flex-1 bg-surface' : 'flex-1 bg-canvas'}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"

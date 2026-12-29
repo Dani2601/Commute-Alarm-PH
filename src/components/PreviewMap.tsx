@@ -17,14 +17,17 @@ export function PreviewMap({
   radius,
   remaining,
   arrival = false,
+  live = false,
 }: {
   radius: number;
   remaining?: number;
   arrival?: boolean;
+  live?: boolean;
 }) {
   const dark = usePreview(s => s.dark);
   const trip = remaining !== undefined;
-  const ring = arrival ? '#00D5FF' : (trip || dark ? night : day).ring;
+  const dim = dark || (trip && !live) || arrival;
+  const ring = arrival ? '#00D5FF' : (dim ? night : day).ring;
   const x = trip ? 284 : 180,
     y = trip ? 69 : arrival ? 122 : 114;
   const r = arrival
@@ -51,7 +54,7 @@ export function PreviewMap({
         viewBox="0 0 360 244"
         preserveAspectRatio="xMidYMid slice"
       >
-        <Streets dark={trip || dark || arrival} />
+        <Streets dark={dim} />
         <Circle
           cx={x}
           cy={y}
@@ -65,6 +68,7 @@ export function PreviewMap({
         {trip && (
           <G stroke="white">
             <Path
+              stroke={dim ? 'white' : blue}
               d={`M53 201 L${x} ${y}`}
               strokeWidth={2.5}
               strokeDasharray="7 6"
