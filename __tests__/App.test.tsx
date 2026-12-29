@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { cssInterop, useUnstableNativeVariable } from 'nativewind';
@@ -11,6 +11,27 @@ import App from '../App';
 import { Settings } from '../src/features/settings/Settings';
 import { Search } from '../src/features/destinations/Search';
 import { makeStore, places } from '../src/store';
+import { getDatabase } from '../src/database';
+import type { Connection } from '../src/database/migrations';
+import { createDatabaseService } from '../src/database/service';
+
+jest.mock('../src/database', () => ({ getDatabase: jest.fn() }));
+
+let sqlite: Connection;
+beforeEach(() => {
+  jest.useFakeTimers();
+  const { DatabaseSync } =
+    require('node:process').getBuiltinModule('node:sqlite');
+  const { connection } = require('../test/sqlite');
+  const db = new DatabaseSync(':memory:');
+  sqlite = connection(db);
+  const service = createDatabaseService(() => sqlite);
+  jest.mocked(getDatabase).mockImplementation(service);
+});
+afterEach(() => {
+  sqlite.close();
+  jest.useRealTimers();
+});
 
 jest.mock(
   'react-native-safe-area-context',
@@ -34,9 +55,9 @@ test('search handles no matches and filters by city regardless of case', async (
   await press('Set commute alarm');
   const search = screen.getByLabelText('Search destinations');
   await fireEvent.changeText(search, 'Atlantis');
-  expect(screen.getByText('No matches found')).toBeVisible();
+  expect(await screen.findByText('No matches found')).toBeVisible();
   await fireEvent.changeText(search, '  mAKati ');
-  expect(screen.getByText('Ayala MRT Station')).toBeVisible();
+  expect(await screen.findByText('Ayala MRT Station')).toBeVisible();
   expect(screen.queryByText('Rizal Park')).toBeNull();
   await fireEvent.press(screen.getByText('Ayala MRT Station'));
   expect(screen.getByText('Commute alarm')).toBeVisible();
@@ -168,6 +189,7 @@ test('search clears recent choices and remembers sample map selections', async (
     screen.getByLabelText('Search destinations'),
     'Atlantis',
   );
+  await screen.findByText('No matches found');
   await press('Clear search');
   expect(screen.getByText('Popular destinations')).toBeVisible();
 });
@@ -201,4 +223,70 @@ test('removing all bookmarks leaves shortcuts and a way to find places', async (
   expect(screen.getByText('No saved places yet')).toBeVisible();
   await press('School, UP Diliman');
   expect(screen.getByText('Commute alarm')).toBeVisible();
+});
+
+test('typing debounces reads and ignores late results for an older query', async () => {
+  let resolveOld!: (value: typeof places) => void;
+  const older = new Promise<typeof places>(resolve => {
+    resolveOld = resolve;
+  });
+  const load = jest.fn(async (term: string) =>
+    term === 'pas' ? older : term === 'mak' ? [places[1]] : places,
+  );
+  await renderPreview(
+    <NavigationContainer>
+      <Search load={load} />
+    </NavigationContainer>,
+  );
+  const field = screen.getByLabelText('Search destinations');
+  await fireEvent.changeText(field, 'pa');
+  await fireEvent.changeText(field, 'pas');
+  expect(load).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    jest.advanceTimersByTime(250);
+  });
+  expect(load).toHaveBeenLastCalledWith('pas');
+  await fireEvent.changeText(field, 'mak');
+  await act(async () => {
+    jest.advanceTimersByTime(250);
+  });
+  expect(screen.getByText('Ayala MRT Station')).toBeVisible();
+  await act(async () => {
+    resolveOld([places[0]]);
+  });
+  expect(screen.queryByText('SM Mall of Asia')).toBeNull();
+  expect(screen.getByText('Ayala MRT Station')).toBeVisible();
+});
+
+test('a catalog result reaches alarm setup and history with its ID and coordinates', async () => {
+  await getDatabase();
+  const place = {
+    ...places[1],
+    id: 'catalog-only',
+    name: 'New station',
+    latitude: 14.56,
+    longitude: 121.08,
+  };
+  await sqlite.execute(
+    'INSERT INTO destinations(id,name,area,latitude,longitude) VALUES(?,?,?,?,?)',
+    [place.id, place.name, place.area, place.latitude, place.longitude],
+  );
+  const store = makeStore();
+  await render(
+    <Provider store={store}>
+      <SafeAreaProvider>
+        <Root />
+      </SafeAreaProvider>
+    </Provider>,
+  );
+  await press('Set commute alarm');
+  await fireEvent.changeText(
+    screen.getByLabelText('Search destinations'),
+    'New',
+  );
+  await fireEvent.press(await screen.findByText(place.name));
+  expect(screen.getByText('Commute alarm')).toBeVisible();
+  await press('Preview trip');
+  await press('End preview');
+  expect(store.getState().history[0].place).toEqual(place);
 });

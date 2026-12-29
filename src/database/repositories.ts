@@ -24,6 +24,16 @@ function alarmValues(value: Alarm) {
 export function repositories(execute: Execute) {
   return {
     destinations: {
+      async search(query: string) {
+        // instr treats %, _ and quotes as literal input, including in partial matches.
+        const { rows } = await execute(
+          `SELECT * FROM destinations
+           WHERE instr(lower(name || ' ' || area), lower(?)) > 0
+           ORDER BY rowid`,
+          [query.trim()],
+        );
+        return rows.map(place);
+      },
       async list() {
         const { rows } = await execute(
           'SELECT * FROM destinations ORDER BY rowid',

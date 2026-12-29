@@ -1,6 +1,12 @@
 # SQLite foundation
 
-ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. The demo screens continue to use Redux, so actions in the demo do not write trips, bookmarks or changes to settings. Search and persistence will be connected in separate phases.
+ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Recent searches, trips, bookmarks and preferences stay in Redux for the session.
+
+## Destination search
+
+The initial list, clearing the field and opening the illustrative picker use the full local catalog. Search resolves recent selections by ID and omits missing rows. The picker does not request GPS or map tiles.
+
+For nonempty input the screen waits 250 ms after typing, ignores superseded reads and offers retry on failure. The repository binds the trimmed query to SQLite `instr` over the landmark name and area. This supports literal substring matches including punctuation. Cities are stored in the area field. SQLite’s built-in `lower` handles ASCII case folding for this sample catalog. Revisit Unicode matching and indexing before expanding the dataset.
 
 ## Sample coordinates
 
@@ -22,7 +28,7 @@ After pulling this branch, run `npm ci`, run `cd ios && pod install && cd ..` fo
 - `index.js` warms up the service without blocking the demo. Await `getDatabase()` from `src/database` before using repositories. Concurrent callers share initialization. A failure closes the connection, leaves the demo available and allows the next call to retry.
 - The file lives in the Android app database directory or the iOS app Library directory. No external storage permissions are required. There is no application-level encryption. Do not store raw GPS traces.
 - The database contains `destinations`, `saved_places`, `settings` and `trip_history`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
-- Use `destinations.list()`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add` through the service. Keep SQL out of screens and Redux reducers.
+- Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add` through the service. Keep SQL out of screens and Redux reducers.
 
 ## Migrations
 

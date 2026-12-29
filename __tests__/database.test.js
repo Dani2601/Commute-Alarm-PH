@@ -1,3 +1,4 @@
+const { connection } = require('../test/sqlite');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -11,26 +12,9 @@ beforeEach(() => {
   file = join(dir, 'test.sqlite');
   connect = jest.fn(() => {
     db = new DatabaseSync(file, { enableForeignKeyConstraints: false });
-    const execute = async (sql, params = []) => ({
-      rows: db.prepare(sql).all(...params),
+    return connection(db, () => {
+      db = undefined;
     });
-    return {
-      execute,
-      close: () => {
-        db.close();
-        db = undefined;
-      },
-      transaction: async work => {
-        db.exec('BEGIN');
-        try {
-          await work(execute);
-          db.exec('COMMIT');
-        } catch (error) {
-          db.exec('ROLLBACK');
-          throw error;
-        }
-      },
-    };
   });
   getDatabase = createDatabaseService(connect);
 });
@@ -113,4 +97,29 @@ test('a newer schema is left untouched', async () => {
   const check = new DatabaseSync(file);
   expect(check.prepare('PRAGMA user_version').get().user_version).toBe(99);
   check.close();
+});
+
+test('search reads the catalog and matches literal fragments in name, area and city', async () => {
+  const { destinations } = await getDatabase();
+  const extra = {
+    id: 'new-place',
+    name: "O'Brien 50%_Stop",
+    area: 'San Juan City',
+    latitude: 14.6,
+    longitude: 121.03,
+  };
+  db.prepare(
+    'INSERT INTO destinations (id,name,area,latitude,longitude) VALUES (?,?,?,?,?)',
+  ).run(extra.id, extra.name, extra.area, extra.latitude, extra.longitude);
+  expect(await destinations.search('  Mrt stA ')).toEqual([places[1]]);
+  expect(await destinations.search('cuBAO')).toEqual([places[4]]);
+  expect(await destinations.search('QUEZON city')).toEqual([
+    places[2],
+    places[4],
+    places[6],
+  ]);
+  expect(await destinations.search("o'brien")).toEqual([extra]);
+  expect(await destinations.search('%_')).toEqual([extra]);
+  expect(await destinations.search("' OR 1=1 --")).toEqual([]);
+  expect(await destinations.search('  ')).toEqual(await destinations.list());
 });
