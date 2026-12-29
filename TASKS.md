@@ -2,7 +2,9 @@
 
 - [x] Phase 2.1 SQLite initialization, sample coordinates, migrations and typed repositories
 - [x] Phase 2.2 Connect destination search to the local catalog
-- [ ] Phases 2.3–2.5 Connect bookmarks, preferences and trip history to SQLite
+- [x] Phase 2.3 Save and remove bookmarks in SQLite
+- [x] Phase 2.4 Persist theme and default alarm controls
+- [x] Phase 2.5 Persist preview trip history, repeat trips and clear history
 
 Remaining modules
 
@@ -14,8 +16,8 @@ Remaining modules
 - [ ] 06 Native background monitoring and interruption recovery
 - [ ] 07 Adaptive sampling, accuracy checks and battery warnings
 - [ ] 08 Licensed offline map management and attribution
-- [ ] 09 Persistent saved places, editing and custom icons
+- [ ] 09 Saved place editing and custom icons
 - [ ] 10 Native arrival notifications, deduplication and reminders
-- [ ] 11 Persist trip history and repeat settings, add deletion
+- [ ] 11 Delete individual trips and log live trip outcomes
 - [ ] 12 Device readiness checks and recovery guidance
-- [ ] 13 Persistent preferences, English and Filipino, units, privacy and data management
+- [ ] 13 English and Filipino, units, privacy and data management

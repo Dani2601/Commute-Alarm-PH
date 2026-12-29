@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { MapPin, Clock, Target, Repeat, Check, X } from 'lucide-react-native';
 import {
   BrandHeader,
@@ -9,7 +9,8 @@ import {
   iconBox,
 } from '../../components/ui';
 import { useNav } from '../../navigation/types';
-import { TripRecord, usePreview } from '../../store';
+import { clearHistory } from '../../store/persistence';
+import { TripRecord, usePreview, useAppDispatch } from '../../store';
 import { useColors } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
 
@@ -107,6 +108,7 @@ function TripCard({ trip }: { trip: TripRecord }) {
 }
 
 export function History() {
+  const dispatch = useAppDispatch();
   const history = usePreview(s => s.history);
   const [filter, setFilter] = useState<(typeof filters)[number]>('All');
   const trips = history.filter(t => filter === 'All' || filter === t.status);
@@ -137,6 +139,13 @@ export function History() {
           </Pressable>
         ))}
       </View>
+      {!trips.length && (
+        <Text className="rounded-panel bg-surface p-4 text-center font-poppins text-muted">
+          {history.length
+            ? 'No ' + filter.toLowerCase() + ' trips yet.'
+            : 'Your preview trips will appear here.'}
+        </Text>
+      )}
       {trips.map((trip, i) => {
         const day = dayLabel(trip.endedAt);
         return (
@@ -148,6 +157,30 @@ export function History() {
           </React.Fragment>
         );
       })}
+      {history.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-11 items-center justify-center active:opacity-60"
+          onPress={() =>
+            Alert.alert(
+              'Clear trip history?',
+              'This removes all completed and cancelled trips from this device.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Clear history',
+                  style: 'destructive',
+                  onPress: () => dispatch(clearHistory),
+                },
+              ],
+            )
+          }
+        >
+          <Text className="font-poppins-semi text-accent">
+            Clear trip history
+          </Text>
+        </Pressable>
+      )}
     </Page>
   );
 }

@@ -13,7 +13,7 @@ export function Preferences({
 }: {
   alarm: Alarm;
   grouped?: boolean;
-  onChange: (a: Alarm) => void;
+  onChange: (a: Partial<Alarm>) => void;
 }) {
   return (
     <View className={grouped ? 'gap-3 rounded-panel bg-surface p-3' : 'gap-3'}>
@@ -28,7 +28,7 @@ export function Preferences({
               key={radius}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onChange({ ...alarm, radius })}
+              onPress={() => onChange({ radius })}
               className={
                 'min-h-11 grow items-center justify-center rounded-xl border px-1.5 ' +
                 (selected
@@ -66,14 +66,14 @@ export function Preferences({
           icon={Vibrate}
           title="Vibration"
           value={alarm.vibration}
-          onChange={vibration => onChange({ ...alarm, vibration })}
+          onChange={vibration => onChange({ vibration })}
         />
         <View className="border-t-hairline border-divider" />
         <Toggle
           icon={Repeat}
           title="Repeat alarm"
           value={alarm.repeat}
-          onChange={repeat => onChange({ ...alarm, repeat })}
+          onChange={repeat => onChange({ repeat })}
         />
       </View>
     </View>

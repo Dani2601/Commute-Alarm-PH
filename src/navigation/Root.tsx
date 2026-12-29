@@ -13,6 +13,7 @@ import {
   History as Clock,
   Settings as Gear,
 } from 'lucide-react-native';
+import { StorageGate } from '../components/StorageGate';
 import { Home } from '../features/dashboard/Home';
 import { Saved } from '../features/saved-places/Saved';
 import { History } from '../features/trip-history/History';
@@ -77,23 +78,25 @@ function Main() {
 export function Root() {
   const dark = usePreview(s => s.dark);
   return (
-    <NavigationContainer theme={dark ? DarkTheme : DefaultTheme}>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-          statusBarStyle: dark ? 'light' : 'dark',
-        }}
-      >
-        <Stack.Screen name="Main" component={Main} />
-        <Stack.Screen name="Search" component={Search} />
-        <Stack.Screen name="Configure" component={Configure} />
-        <Stack.Screen
-          name="Trip"
-          component={Trip}
-          options={{ statusBarStyle: 'light' }}
-        />
-        <Stack.Screen name="Arrival" component={Arrival} />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <StorageGate>
+      <NavigationContainer theme={dark ? DarkTheme : DefaultTheme}>
+        <Stack.Navigator
+          screenOptions={{
+            headerShown: false,
+            statusBarStyle: dark ? 'light' : 'dark',
+          }}
+        >
+          <Stack.Screen name="Main" component={Main} />
+          <Stack.Screen name="Search" component={Search} />
+          <Stack.Screen name="Configure" component={Configure} />
+          <Stack.Screen
+            name="Trip"
+            component={Trip}
+            options={{ statusBarStyle: 'light' }}
+          />
+          <Stack.Screen name="Arrival" component={Arrival} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </StorageGate>
   );
 }

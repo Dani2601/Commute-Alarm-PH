@@ -116,16 +116,19 @@ export function Button({
   onPress,
   icon: Icon,
   secondary = false,
+  disabled = false,
 }: {
   title: string;
   onPress: () => void;
   icon?: LucideIcon;
   secondary?: boolean;
+  disabled?: boolean;
 }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
       className={
         'min-h-14 flex-row items-center justify-center gap-3 rounded-control px-3 active:opacity-75 ' +

@@ -1,6 +1,6 @@
 # ParaPo development plan
 
-Phase 2.2 reads local destinations from SQLite for search and sample pins. Recent selections, bookmarks, trips and preferences stay in memory. No screen should imply a real alarm is set.
+Phases 2.3–2.5 persist bookmarks, preferences and completed or cancelled previews in SQLite. Recent searches and in-progress previews remain in memory. No screen should imply a real alarm is set.
 
 1. Set up React Native CLI, strict TypeScript, navigation, Redux Toolkit, safe areas, Lucide, SVG and bundled Poppins. Preview the home, destination, configuration, trip, arrival, saved, history and settings screens. Verify with type checks, lint, tests and simulator review.
 2. Add SQLite migrations, typed repositories, licensed destination seeds and private local storage. Keep detailed GPS logs off by default. Test migration and restart recovery.

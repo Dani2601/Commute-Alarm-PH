@@ -1,54 +1,46 @@
 import { configureStore, createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { useSelector } from 'react-redux';
-
+import { useSelector, useDispatch } from 'react-redux';
 import { places, defaults, Alarm, Place, TripRecord } from '../commute';
 export { places } from '../commute';
 export type { Alarm, Place, TripRecord } from '../commute';
 
-function sampleTrip(
-  place: Place,
-  daysAgo: number,
-  hour: number,
-  minute: number,
-  radius: number,
-  status: TripRecord['status'],
-): TripRecord {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return {
-    place,
-    alarm: { ...defaults, radius },
-    status,
-    endedAt: date.setHours(hour, minute, 0, 0),
-  };
-}
+type Stored = {
+  defaults: Alarm;
+  dark: boolean;
+  saved: Place[];
+  history: TripRecord[];
+};
+export type PreviewState = Stored & { recent: Place[] };
+const initialState: PreviewState = {
+  defaults,
+  dark: false,
+  saved: [],
+  history: [],
+  recent: [places[1], places[3]],
+};
+
 const preview = createSlice({
   name: 'preview',
-  initialState: {
-    defaults,
-    dark: false,
-    saved: [places[1], places[0]],
-    recent: [places[1], places[3]],
-    history: [
-      sampleTrip(places[1], 0, 8, 15, 500, 'Completed'),
-      sampleTrip(places[0], 0, 7, 20, 300, 'Cancelled'),
-      sampleTrip(places[2], 1, 17, 30, 1000, 'Completed'),
-    ],
-  },
+  initialState,
   reducers: {
-    updateDefaults(state, action: PayloadAction<Alarm>) {
-      state.defaults = action.payload;
+    restored(state, { payload }: PayloadAction<Stored>) {
+      Object.assign(state, payload);
     },
-    toggleDark(state) {
-      state.dark = !state.dark;
+    settingsSaved(
+      state,
+      { payload }: PayloadAction<Pick<Stored, 'dark' | 'defaults'>>,
+    ) {
+      state.dark = payload.dark;
+      state.defaults = payload.defaults;
     },
-    toggleSaved(state, { payload }: PayloadAction<Place>) {
-      const i = state.saved.findIndex(p => p.id === payload.id);
-      if (i === -1) {
-        state.saved.push(payload);
-      } else {
-        state.saved.splice(i, 1);
-      }
+    bookmarkSaved(
+      state,
+      {
+        payload: { place, saved },
+      }: PayloadAction<{ place: Place; saved: boolean }>,
+    ) {
+      state.saved = state.saved.filter(p => p.id !== place.id);
+      if (saved) state.saved.unshift(place);
     },
     remember(state, { payload }: PayloadAction<Place>) {
       state.recent = [
@@ -59,20 +51,33 @@ const preview = createSlice({
     clearRecent(state) {
       state.recent = [];
     },
-    finish(state, { payload }: PayloadAction<TripRecord>) {
+    tripSaved(state, { payload }: PayloadAction<TripRecord>) {
       state.history.unshift(payload);
+    },
+    historyCleared(state) {
+      state.history = [];
     },
   },
 });
-export const {
-  updateDefaults,
-  toggleDark,
-  toggleSaved,
-  remember,
-  clearRecent,
-  finish,
-} = preview.actions;
-export const makeStore = () => configureStore({ reducer: preview.reducer });
+export const { remember, clearRecent } = preview.actions;
+export const storageActions = preview.actions;
+
+export function makeStore() {
+  // Serialize writes per store. A failed operation must not block future saves.
+  let tail = Promise.resolve();
+  function enqueue<T>(operation: () => Promise<T>) {
+    const result = tail.then(operation);
+    tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+  return configureStore({
+    reducer: preview.reducer,
+    middleware: getDefault => getDefault({ thunk: { extraArgument: enqueue } }),
+  });
+}
 export const store = makeStore();
-export const usePreview =
-  useSelector.withTypes<ReturnType<typeof store.getState>>();
+export const usePreview = useSelector.withTypes<PreviewState>();
+export const useAppDispatch = useDispatch.withTypes<typeof store.dispatch>();

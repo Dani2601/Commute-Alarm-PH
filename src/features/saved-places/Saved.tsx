@@ -1,7 +1,8 @@
 import React from 'react';
 import { Alert, Pressable, View, Text } from 'react-native';
 import { Bookmark, Ellipsis, Plus, Search } from 'lucide-react-native';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch, usePreview } from '../../store';
+import { setBookmark } from '../../store/persistence';
 import {
   BrandHeader,
   Page,
@@ -12,13 +13,13 @@ import {
 } from '../../components/ui';
 import { Shortcuts } from '../../components/Shortcuts';
 import { EmptyState } from '../../components/EmptyState';
-import { toggleSaved, usePreview } from '../../store';
+
 import { useNav } from '../../navigation/types';
 import { useColors } from '../../theme';
 
 export function Saved() {
   const saved = usePreview(s => s.saved),
-    dispatch = useDispatch(),
+    dispatch = useAppDispatch(),
     c = useColors(),
     nav = useNav();
   const find = () => nav.navigate('Search');
@@ -55,7 +56,7 @@ export function Saved() {
                     {
                       text: 'Remove from saved',
                       style: 'destructive',
-                      onPress: () => dispatch(toggleSaved(p)),
+                      onPress: () => dispatch(setBookmark(p, false)),
                     },
                   ])
                 }

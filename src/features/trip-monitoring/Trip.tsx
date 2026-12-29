@@ -1,21 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Bell, CircleCheck, Square, Pause, Play } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useDispatch } from 'react-redux';
-import { Routes } from '../../navigation/types';
+import { useAppDispatch, type TripRecord } from '../../store';
+import { recordTrip } from '../../store/persistence';
+import { Routes, useNav } from '../../navigation/types';
 import { Page, Button, DemoBadge } from '../../components/ui';
-import { finish } from '../../store';
 import { PreviewMap } from '../../components/PreviewMap';
 import { dark } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
+
+function useFinishTrip() {
+  const dispatch = useAppDispatch();
+  const navigation = useNav();
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
+  async function finish(trip: Omit<TripRecord, 'endedAt'>) {
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    const saved = await dispatch(recordTrip({ ...trip, endedAt: Date.now() }));
+    if (saved) {
+      if (navigation.isFocused()) navigation.popToTop();
+    } else {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+  return { finish, saving };
+}
 
 export function Trip({
   route,
   navigation,
 }: NativeStackScreenProps<Routes, 'Trip'>) {
   const { place, alarm, remaining = alarm.radius + 800 } = route.params;
-  const dispatch = useDispatch();
+  const { finish, saving } = useFinishTrip();
   const [paused, setPaused] = useState(false);
   const PauseIcon = paused ? Play : Pause;
   return (
@@ -47,6 +67,7 @@ export function Trip({
         <View className="flex-row flex-wrap gap-2">
           <Pressable
             accessibilityRole="button"
+            disabled={saving}
             className={control}
             onPress={() => setPaused(value => !value)}
           >
@@ -57,18 +78,15 @@ export function Trip({
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            disabled={saving}
             className={control}
-            onPress={() => {
-              dispatch(
-                finish({
-                  place,
-                  alarm: route.params.originalAlarm ?? alarm,
-                  status: 'Cancelled',
-                  endedAt: Date.now(),
-                }),
-              );
-              navigation.popToTop();
-            }}
+            onPress={() =>
+              finish({
+                place,
+                alarm: route.params.originalAlarm ?? alarm,
+                status: 'Cancelled',
+              })
+            }
           >
             <Square color={dark.ink} size={18} />
             <Text className="font-poppins-medium text-[14px] text-ink">
@@ -78,6 +96,7 @@ export function Trip({
         </View>
         {!paused && (
           <Button
+            disabled={saving}
             title="Preview arrival"
             icon={Bell}
             onPress={() => navigation.replace('Arrival', route.params)}
@@ -96,7 +115,7 @@ export function Arrival({
   navigation,
 }: NativeStackScreenProps<Routes, 'Arrival'>) {
   const { place, alarm, originalAlarm = alarm } = route.params;
-  const dispatch = useDispatch();
+  const { finish, saving } = useFinishTrip();
   const next = Math.max(50, Math.floor(alarm.radius / 2));
   return (
     <Page title="Arrival preview" back arrival badge={<DemoBadge compact />}>
@@ -116,23 +135,17 @@ export function Arrival({
         </Text>
       </View>
       <Button
+        disabled={saving}
         title="I'm Here"
         icon={CircleCheck}
-        onPress={() => {
-          dispatch(
-            finish({
-              place,
-              alarm: originalAlarm,
-              status: 'Completed',
-              endedAt: Date.now(),
-            }),
-          );
-          navigation.popToTop();
-        }}
+        onPress={() =>
+          finish({ place, alarm: originalAlarm, status: 'Completed' })
+        }
       />
       {alarm.radius > 50 && (
         <>
           <Button
+            disabled={saving}
             title="Remind Me Closer"
             icon={Bell}
             secondary
