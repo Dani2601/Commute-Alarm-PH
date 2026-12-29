@@ -1,3 +1,4 @@
+import { useText } from '../language';
 import React from 'react';
 import { Text, Pressable, View } from 'react-native';
 import { BriefcaseBusiness, GraduationCap, House } from 'lucide-react-native';
@@ -31,14 +32,15 @@ const shortcuts = [
   },
 ];
 export function Shortcuts() {
+  const t = useText();
   const nav = useNav();
   return (
     <View className="flex-row items-center gap-2">
       {shortcuts.map(({ title, icon: Icon, color, bg, place }) => (
         <Pressable
-          key={title}
+          key={t(title)}
           accessibilityRole="button"
-          accessibilityLabel={title + ', ' + place.name}
+          accessibilityLabel={t(title) + ', ' + place.name}
           onPress={() => nav.navigate('Configure', { place })}
           className="flex-1 items-center gap-0.5 rounded-control bg-surface py-2.5 active:opacity-70"
         >
@@ -46,7 +48,7 @@ export function Shortcuts() {
             <Icon size={22} color={color} />
           </View>
           <Text className="font-poppins-semi text-[15px] text-ink">
-            {title}
+            {t(title)}
           </Text>
           <Text className="font-poppins text-center text-[12px] text-muted">
             {title === 'Work' ? 'BGC' : place.name}

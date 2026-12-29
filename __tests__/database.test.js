@@ -32,7 +32,7 @@ test('concurrent startup seeds one catalog and no demo activity', async () => {
   expect(await a.settings.read()).toEqual({ dark: false, defaults });
   expect(await a.savedPlaces.list()).toEqual([]);
   expect(await a.history.list()).toEqual([]);
-  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(1);
+  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(2);
 });
 
 test('a restart preserves bookmarks, preferences and ordered trip snapshots', async () => {
@@ -122,4 +122,18 @@ test('search reads the catalog and matches literal fragments in name, area and c
   expect(await destinations.search('%_')).toEqual([extra]);
   expect(await destinations.search("' OR 1=1 --")).toEqual([]);
   expect(await destinations.search('  ')).toEqual(await destinations.list());
+});
+
+test('version 1 upgrades keep existing preferences and remember the onboarding choice', async () => {
+  const first = await getDatabase();
+  await first.settings.update(true, defaults);
+  db.exec('ALTER TABLE settings DROP COLUMN language; PRAGMA user_version=1');
+  db.close();
+  const next = await createDatabaseService(connect)();
+  expect(await next.settings.read()).toEqual({ dark: true, defaults });
+  expect(await next.profile.language()).toBeNull();
+  await next.profile.save('fil');
+  db.close();
+  const again = await createDatabaseService(connect)();
+  expect(await again.profile.language()).toBe('fil');
 });

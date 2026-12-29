@@ -5,6 +5,7 @@ export { places } from '../commute';
 export type { Alarm, Place, TripRecord } from '../commute';
 
 type Stored = {
+  language: 'en' | 'fil' | null;
   defaults: Alarm;
   dark: boolean;
   saved: Place[];
@@ -12,6 +13,7 @@ type Stored = {
 };
 export type PreviewState = Stored & { recent: Place[] };
 const initialState: PreviewState = {
+  language: null,
   defaults,
   dark: false,
   saved: [],
@@ -25,6 +27,9 @@ const preview = createSlice({
   reducers: {
     restored(state, { payload }: PayloadAction<Stored>) {
       Object.assign(state, payload);
+    },
+    languageSaved(state, { payload }: PayloadAction<'en' | 'fil'>) {
+      state.language = payload;
     },
     settingsSaved(
       state,

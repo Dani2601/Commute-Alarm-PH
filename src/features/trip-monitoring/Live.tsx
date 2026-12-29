@@ -1,3 +1,4 @@
+import { useText } from '../../language';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import {
@@ -19,6 +20,7 @@ import { openLocationSettings } from '../../location/native';
 import { useFinishTrip } from './useFinishTrip';
 
 const messages = {
+  notifications: 'Enable notifications for ParaPo, then retry.',
   waiting: 'Finding your location…',
   denied: 'Allow location access while using ParaPo.',
   restricted: 'Location access is restricted on this device.',
@@ -33,12 +35,12 @@ export function Live({
   route,
   navigation,
 }: NativeStackScreenProps<Routes, 'Live'>) {
+  const t = useText();
   const { place, alarm, originalAlarm = alarm } = route.params;
   const [paused, setPaused] = useState(false);
   const { finish, saving } = useFinishTrip();
   const { running, reading, retry } = useLiveTrip(
-    place,
-    alarm.radius,
+    route.params,
     paused || saving,
   );
   const arrived = useRef(false);
@@ -57,6 +59,7 @@ export function Live({
   const fix = running && 'meters' in reading ? reading : null;
   const status = reading.status;
   const needsSettings =
+    status === 'notifications' ||
     status === 'disabled' ||
     status === 'denied' ||
     status === 'approximate' ||
@@ -64,7 +67,7 @@ export function Live({
   const PauseIcon = paused ? Play : Pause;
   return (
     <Page
-      title="Live trip"
+      title={t('Live trip')}
       back
       live
       badge={
@@ -74,14 +77,14 @@ export function Live({
             (fix ? 'bg-green-700 text-white' : 'bg-tint text-ink')
           }
         >
-          {paused ? 'Paused' : fix ? 'GPS active' : 'GPS pending'}
+          {t(paused ? 'Paused' : fix ? 'GPS active' : 'GPS pending')}
         </Text>
       }
     >
       <View>
         <PreviewMap radius={alarm.radius} remaining={fix?.meters} live />
         <Text className="absolute bottom-3 right-3 rounded-lg bg-surface px-2 py-1 font-poppins-medium text-[11px] text-ink">
-          Illustrative map
+          {t('Illustrative map')}
         </Text>
       </View>
       <View className="gap-4 rounded-panel border border-divider bg-surface p-4">
@@ -98,7 +101,7 @@ export function Live({
             {fix ? formatDistance(fix.meters) : '—'}
           </Text>
           <Text className="font-poppins-medium text-[15px] text-muted">
-            Straight-line distance
+            {t('Straight-line distance')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
@@ -108,46 +111,52 @@ export function Live({
             className="flex-1 font-poppins-semi text-[15px] text-ink"
           >
             {paused
-              ? 'Trip paused'
+              ? t('Trip paused')
               : saving
-              ? 'Saving trip…'
+              ? t('Saving trip…')
               : fix
-              ? 'GPS accuracy ±' + Math.ceil(fix.accuracy) + ' m'
+              ? t('GPS accuracy') + ' ±' + Math.ceil(fix.accuracy) + ' m'
               : status in messages
-              ? messages[status as keyof typeof messages]
-              : messages.waiting}
+              ? t(messages[status as keyof typeof messages])
+              : t(messages.waiting)}
           </Text>
         </View>
         {running && !fix && status !== 'waiting' && (
           <View className="gap-2">
             {needsSettings && (
               <Button
-                title="Open settings"
+                title={t('Open settings')}
                 onPress={() =>
                   openLocationSettings(status === 'disabled').catch(() =>
                     Alert.alert(
-                      'Open device settings',
-                      'Check Location Services and allow precise location for ParaPo.',
+                      t('Open device settings'),
+                      t('Check notifications and precise location for ParaPo.'),
                     ),
                   )
                 }
               />
             )}
-            <Button title="Retry" secondary onPress={retry} />
+            <Button title={t('Retry')} secondary onPress={retry} />
           </View>
         )}
         <View className="flex-row items-center gap-2">
           <Bell color={c.ink} size={21} />
           <Text className="flex-1 font-poppins-semi text-[15px] text-ink">
-            Alert within {formatDistance(alarm.radius)}
+            {t('Alert within')} {formatDistance(alarm.radius)}
           </Text>
         </View>
-        <View className="flex-row items-center gap-2">
-          <Info color={c.muted} size={20} />
-          <Text className="flex-1 font-poppins text-[14px] text-muted">
-            Keep this screen open. Visual alert only.
-          </Text>
-        </View>
+        {fix && (
+          <View className="flex-row items-center gap-2 rounded-xl bg-tint p-3">
+            <Info color={c.accent} size={20} />
+            <Text className="flex-1 font-poppins-semi text-[14px] text-accent">
+              {t(
+                fix.lowBattery
+                  ? 'Low power can delay alerts.'
+                  : 'Background alerts on',
+              )}
+            </Text>
+          </View>
+        )}
         <View className="flex-row flex-wrap gap-2">
           <Pressable
             accessibilityRole="button"
@@ -157,7 +166,7 @@ export function Live({
           >
             <PauseIcon size={18} color={c.accent} />
             <Text className="font-poppins-semi text-[14px] text-accent">
-              {paused ? 'Resume' : 'Pause'}
+              {t(paused ? 'Resume' : 'Pause')}
             </Text>
           </Pressable>
           <Pressable
@@ -170,7 +179,7 @@ export function Live({
           >
             <Square size={18} color={c.accent} />
             <Text className="font-poppins-semi text-[14px] text-accent">
-              End trip
+              {t('End trip')}
             </Text>
           </Pressable>
         </View>

@@ -1,5 +1,6 @@
+import { useText } from '../../language';
 import React from 'react';
-import { Text, View, Pressable } from 'react-native';
+import { Platform, Text, View, Pressable } from 'react-native';
 import { Vibrate, Repeat } from 'lucide-react-native';
 import { Toggle } from '../../components/ui';
 import { Alarm } from '../../store';
@@ -15,10 +16,11 @@ export function Preferences({
   grouped?: boolean;
   onChange: (a: Partial<Alarm>) => void;
 }) {
+  const t = useText();
   return (
     <View className={grouped ? 'gap-3 rounded-panel bg-surface p-3' : 'gap-3'}>
       <Text className="font-poppins-bold text-[18px] text-ink">
-        Alarm radius
+        {t('Alarm radius')}
       </Text>
       <View className="flex-row flex-wrap gap-1.5">
         {[100, 300, 500, 1000, 2000].map(radius => {
@@ -52,7 +54,7 @@ export function Preferences({
       </View>
       {!grouped && (
         <Text className="font-poppins text-[14px] text-muted">
-          Alert me {distance(alarm.radius)} before my stop.
+          {t('Alert within')} {distance(alarm.radius)}
         </Text>
       )}
       <View
@@ -64,17 +66,27 @@ export function Preferences({
       >
         <Toggle
           icon={Vibrate}
-          title="Vibration"
+          title={t('Vibration')}
           value={alarm.vibration}
           onChange={vibration => onChange({ vibration })}
         />
+        {Platform.OS === 'ios' && (
+          <Text className="pb-2 font-poppins text-[13px] text-muted">
+            {t('Applies while open. iOS controls background vibration.')}
+          </Text>
+        )}
         <View className="border-t-hairline border-divider" />
         <Toggle
           icon={Repeat}
-          title="Repeat alarm"
+          title={t('Repeat alarm')}
           value={alarm.repeat}
           onChange={repeat => onChange({ repeat })}
         />
+        {alarm.repeat && (
+          <Text className="pb-2 font-poppins text-[13px] text-muted">
+            {t('One more alert after 30 seconds.')}
+          </Text>
+        )}
       </View>
     </View>
   );

@@ -16,18 +16,25 @@ import { getDatabase } from '../src/database';
 import type { Connection } from '../src/database/migrations';
 import { createDatabaseService } from '../src/database/service';
 
-import { locationWatch, openLocationSettings } from '../src/location/native';
+import {
+  locationWatch,
+  openLocationSettings,
+  clearTrip,
+  recoverTrip,
+} from '../src/location/native';
 import type { LocationEvent } from '../src/location/monitor';
 
 jest.mock('../src/location/native', () => ({
   locationWatch: jest.fn(),
+  clearTrip: jest.fn(),
+  recoverTrip: jest.fn(),
   openLocationSettings: jest.fn(),
 }));
 
 jest.mock('../src/database', () => ({ getDatabase: jest.fn() }));
 
 let sqlite: Connection;
-beforeEach(() => {
+beforeEach(async () => {
   jest.useFakeTimers();
   const { DatabaseSync } =
     require('node:process').getBuiltinModule('node:sqlite');
@@ -36,6 +43,8 @@ beforeEach(() => {
   sqlite = connection(db);
   const service = createDatabaseService(() => sqlite);
   jest.mocked(getDatabase).mockImplementation(service);
+  jest.mocked(recoverTrip).mockResolvedValue(null);
+  await (await service()).profile.save('en');
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -84,7 +93,7 @@ test('a paused trip cannot trigger arrival and a closer reminder halves the radi
   expect(
     screen.getByLabelText('Illustrative map, 1000 m alarm radius'),
   ).toBeVisible();
-  expect(screen.getByText('Alert me 1 km before my stop.')).toBeVisible();
+  expect(screen.getByText('Alert within 1 km')).toBeVisible();
   await press('Preview trip');
   expect(screen.getByText('Demo')).toBeVisible();
   expect(screen.getByText('1.8 km')).toBeVisible();
@@ -171,9 +180,9 @@ test('dark mode changes NativeWind colors through Settings', async () => {
   expect(screen.getByText('#FAFCFF #162338')).toBeOnTheScreen();
 });
 
-test('app opens in demo mode and stops offering reminders at 50 m', async () => {
+test('app opens offline and stops offering reminders at 50 m', async () => {
   await render(<App />);
-  expect(screen.getByText('Offline demo')).toBeVisible();
+  expect(screen.getByText('Offline')).toBeVisible();
   await press('School, UP Diliman');
   await press('100 m');
   await press('Preview trip');
@@ -478,7 +487,7 @@ test('location is opt-in and previews never start a watch', async () => {
   await renderPreview();
   await press('School, UP Diliman');
   await press('Start live trip');
-  expect(screen.getByText('Use your location?')).toBeVisible();
+  expect(screen.getByText('Trip alerts')).toBeVisible();
   await press('Cancel');
   await press('Preview trip');
   expect(locationWatch).not.toHaveBeenCalled();
@@ -495,7 +504,7 @@ async function startLive() {
   await press('School, UP Diliman');
   await press('Start live trip');
   await press('Continue');
-  expect(locationWatch).toHaveBeenLastCalledWith(true);
+  expect(locationWatch).toHaveBeenLastCalledWith(true, expect.any(String));
   return {
     stop,
     emit: (event: LocationEvent) =>
@@ -529,7 +538,7 @@ test('live trip retries permission, pauses, arrives and keeps the original radiu
   await emit({ ...fix, timestamp: Date.now() + 1 });
   expect(screen.getByText('Trip paused')).toBeVisible();
   await press('Resume');
-  expect(locationWatch).toHaveBeenLastCalledWith(false);
+  expect(locationWatch).toHaveBeenLastCalledWith(false, expect.any(String));
   await emit({ ...fix, accuracy: 150, timestamp: Date.now() });
   expect(screen.getByText(/Weak GPS/)).toBeVisible();
   await emit({ ...fix, timestamp: Date.now() + 1 });
@@ -552,7 +561,7 @@ test('ending a live trip stops listening and records cancellation', async () => 
   ]);
 });
 
-test('backgrounding releases GPS and foregrounding rechecks without a new prompt', async () => {
+test('backgrounding keeps native tracking and presents arrival on return', async () => {
   const events = jest.spyOn(AppState, 'addEventListener');
   const { stop, emit } = await startLive();
   const change = events.mock.calls
@@ -562,18 +571,63 @@ test('backgrounding releases GPS and foregrounding rechecks without a new prompt
   await act(async () => {
     change?.('background');
   });
-  expect(stop).toHaveBeenCalledTimes(1);
-  await emit({
-    ...places[2],
-    status: 'fix',
-    timestamp: Date.now(),
-    accuracy: 5,
-  });
+  expect(stop).not.toHaveBeenCalled();
+  await emit({ status: 'arrived' });
   expect(screen.queryByText('Within range')).toBeNull();
   await act(async () => {
     change?.('active');
   });
-  expect(locationWatch).toHaveBeenLastCalledWith(false);
-  await emit({ status: 'approximate' });
-  expect(screen.getByText(/Enable precise location/)).toBeVisible();
+  expect(screen.getByText('Within range')).toBeVisible();
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test('first launch saves Filipino without starting a location watch', async () => {
+  jest.mocked(locationWatch).mockClear();
+  await sqlite.execute('UPDATE settings SET language=NULL');
+  await renderPreview();
+  await press('Filipino');
+  await press('Magsimula');
+  expect(screen.getByText('Magtakda ng alarma')).toBeVisible();
+  expect(await (await getDatabase()).profile.language()).toBe('fil');
+  expect(locationWatch).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('Mga Setting'));
+  await press('English');
+  expect(screen.getByText('Language')).toBeVisible();
+});
+
+test('a stopped trip waits for explicit recovery and supports cancellation', async () => {
+  jest.mocked(locationWatch).mockClear();
+  jest.mocked(clearTrip).mockClear();
+  jest
+    .mocked(recoverTrip)
+    .mockResolvedValueOnce({
+      name: 'Recovery',
+      params: {
+        place: places[1],
+        alarm: { radius: 500, repeat: false, vibration: true },
+      },
+    });
+  await renderPreview();
+  expect(screen.getByText('Resume trip?')).toBeVisible();
+  expect(locationWatch).not.toHaveBeenCalled();
+  await press('End trip');
+  expect(clearTrip).toHaveBeenCalled();
+  expect(await (await getDatabase()).history.list()).toMatchObject([
+    { status: 'Cancelled' },
+  ]);
+});
+
+test('blocked notifications and low power are visible', async () => {
+  const { emit } = await startLive();
+  await emit({ status: 'notifications' });
+  expect(screen.getByText(/Enable notifications/)).toBeVisible();
+  await press('Retry');
+  await emit({
+    ...places[1],
+    status: 'fix',
+    timestamp: Date.now(),
+    accuracy: 5,
+    lowBattery: true,
+  });
+  expect(screen.getByText(/Low power/)).toBeVisible();
 });

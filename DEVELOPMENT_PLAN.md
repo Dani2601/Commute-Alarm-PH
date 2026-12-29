@@ -1,6 +1,6 @@
 # ParaPo development plan
 
-Phase 3 adds [foreground GPS](docs/guides/location.md). Bookmarks, preferences and completed or cancelled trips persist in SQLite. Recent searches and in-progress trips remain in memory. No screen should imply a real alarm is set.
+Phase 4 adds [native trip alerts](docs/guides/location.md), recovery and bilingual onboarding. Bookmarks, preferences and completed or cancelled trips persist in SQLite. Recent searches remain in memory. Native storage retains the active destination and alarm, without GPS traces. Physical device validation remains open.
 
 1. Set up React Native CLI, strict TypeScript, navigation, Redux Toolkit, safe areas, Lucide, SVG and bundled Poppins. Preview the home, destination, configuration, trip, arrival, saved, history and settings screens. Verify with type checks, lint, tests and simulator review.
 2. Add SQLite migrations, typed repositories, licensed destination seeds and private local storage. Keep detailed GPS logs off by default. Test migration and restart recovery.

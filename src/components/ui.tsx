@@ -1,3 +1,4 @@
+import { useText } from '../language';
 import React, { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,17 +23,18 @@ export const iconBox =
   'h-[42px] w-[42px] items-center justify-center rounded-[14px]';
 
 export function DemoBadge({ compact = false }: { compact?: boolean }) {
+  const t = useText();
   const c = useColors();
   return (
     <View className="flex-row items-center gap-1.5 rounded-[20px] border border-divider bg-surface px-3 py-[7px]">
       <WifiOff size={15} color={c.muted} />
       <Text className="font-poppins-medium text-[12px] text-muted">
-        {compact ? 'Demo' : 'Offline demo'}
+        {t(compact ? 'Demo' : 'Offline')}
       </Text>
     </View>
   );
 }
-export function BrandHeader({ compact = false }: { compact?: boolean }) {
+export function BrandHeader() {
   const c = useColors();
   return (
     <View className="flex-row items-center justify-between gap-2">
@@ -43,7 +45,7 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
           <Text className="font-poppins-bold text-[26px] text-accent">Po</Text>
         </Text>
       </View>
-      <DemoBadge compact={compact} />
+      <DemoBadge />
     </View>
   );
 }
@@ -67,6 +69,7 @@ export function Page({
   arrival?: boolean;
   live?: boolean;
 }) {
+  const t = useText();
   const c = useColors(),
     nav = useNav(),
     variables = useThemeVariables();
@@ -86,7 +89,7 @@ export function Page({
             <View className="flex-row items-center gap-3">
               {back && (
                 <Pressable
-                  accessibilityLabel="Go back"
+                  accessibilityLabel={t('Go back')}
                   accessibilityRole="button"
                   hitSlop={6}
                   className="min-h-11 w-8 justify-center"
@@ -101,7 +104,7 @@ export function Page({
               {badge}
               {tripPreview && (
                 <Text className="rounded-full bg-tint px-3 py-1 font-poppins-medium text-[13px] text-ink">
-                  Demo
+                  {t('Demo')}
                 </Text>
               )}
             </View>

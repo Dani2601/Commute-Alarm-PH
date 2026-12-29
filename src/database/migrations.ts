@@ -52,6 +52,11 @@ const migrations: ((execute: Execute) => Promise<void>)[] = [
       );
     }
   },
+  async execute => {
+    await execute(
+      "ALTER TABLE settings ADD COLUMN language TEXT CHECK(language IN ('en','fil'))",
+    );
+  },
 ];
 
 export async function migrate(db: Connection) {

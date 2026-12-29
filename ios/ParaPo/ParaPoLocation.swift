@@ -1,31 +1,79 @@
 import CoreLocation
 import React
 import UIKit
+import UserNotifications
+
+private struct Trip: Decodable {
+  struct Place: Decodable { let latitude, longitude: Double }
+  struct Alarm: Decodable {
+    let radius: Int
+    let vibration: Bool
+    let `repeat`: Bool
+  }
+  let place: Place
+  let alarm: Alarm
+  let filipino: Bool
+}
 
 @objc(ParaPoLocation)
 final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   private var manager: CLLocationManager?
   private var session: String?
+  private var trip: Trip?
   private var requestingPermission = false
+  private var tracking = false
+  private var last = Date.distantPast
+  private let defaults = UserDefaults.standard
+  private let center = UNUserNotificationCenter.current()
 
   override static func requiresMainQueueSetup() -> Bool { true }
   override func supportedEvents() -> [String]! { ["ParaPoFix"] }
 
-  @objc func start(_ token: String) {
+  @objc func recovery(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    DispatchQueue.main.async {
+      resolve(["config": self.defaults.string(forKey: "tripConfig") ?? "",
+               "arrived": self.defaults.bool(forKey: "tripArrived"), "running": self.tracking])
+    }
+  }
+
+  @objc func clear() {
+    DispatchQueue.main.async {
+      self.reset()
+      self.defaults.removeObject(forKey: "tripConfig")
+      self.defaults.removeObject(forKey: "tripArrived")
+      let ids = ["arrival", "closer-repeat"]
+      self.center.removePendingNotificationRequests(withIdentifiers: ids)
+      self.center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+  }
+
+  @objc func start(_ token: String, config: String) {
     DispatchQueue.main.async {
       self.reset()
       self.session = token
+      guard let trip = try? JSONDecoder().decode(Trip.self, from: Data(config.utf8)) else {
+        return self.emit("unavailable")
+      }
+      self.trip = trip
+      self.defaults.set(config, forKey: "tripConfig")
+      self.defaults.set(false, forKey: "tripArrived")
       let manager = CLLocationManager()
       self.manager = manager
       manager.desiredAccuracy = kCLLocationAccuracyBest
-      manager.distanceFilter = kCLDistanceFilterNone
       manager.pausesLocationUpdatesAutomatically = false
-      manager.delegate = self
-      NotificationCenter.default.addObserver(self, selector: #selector(self.suspend),
-        name: UIApplication.didEnterBackgroundNotification, object: nil)
+      manager.allowsBackgroundLocationUpdates = true
+      manager.showsBackgroundLocationIndicator = true
+      manager.activityType = .automotiveNavigation
+      UIDevice.current.isBatteryMonitoringEnabled = true
       NotificationCenter.default.addObserver(self, selector: #selector(self.resume),
         name: UIApplication.didBecomeActiveNotification, object: nil)
-      self.resume()
+      self.center.requestAuthorization(options: [.alert, .sound]) { _, _ in
+        DispatchQueue.main.async {
+          guard self.manager === manager else { return }
+          manager.delegate = self
+          self.resume()
+        }
+      }
     }
   }
 
@@ -39,8 +87,12 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
     NotificationCenter.default.removeObserver(self)
     manager?.stopUpdatingLocation()
     manager?.delegate = nil
+    if manager != nil { UIDevice.current.isBatteryMonitoringEnabled = false }
     manager = nil
     session = nil
+    trip = nil
+    last = .distantPast
+    tracking = false
     requestingPermission = false
   }
 
@@ -49,45 +101,48 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
     super.invalidate()
   }
 
-  private func emit(_ status: String, fix: CLLocation? = nil) {
-    guard let session, UIApplication.shared.applicationState == .active else { return }
+  private func emit(_ status: String, fix: CLLocation? = nil, low: Bool = false) {
+    guard let session else { return }
     var event: [String: Any] = ["session": session, "status": status]
     if let fix {
       event["latitude"] = fix.coordinate.latitude
       event["longitude"] = fix.coordinate.longitude
       event["accuracy"] = fix.horizontalAccuracy
       event["timestamp"] = fix.timestamp.timeIntervalSince1970 * 1000
+      event["lowBattery"] = low
     }
     sendEvent(withName: "ParaPoFix", body: event)
   }
 
-  @objc private func suspend() {
+  private func fail(_ status: String) {
     manager?.stopUpdatingLocation()
+    tracking = false
+    emit(status)
   }
 
   @objc private func resume() {
-    guard let manager, UIApplication.shared.applicationState == .active else { return }
-    DispatchQueue.global(qos: .userInitiated).async {
+    guard let manager, manager.delegate != nil, UIApplication.shared.applicationState == .active else { return }
+    center.getNotificationSettings { settings in
       let enabled = CLLocationManager.locationServicesEnabled()
       DispatchQueue.main.async {
         guard self.manager === manager, UIApplication.shared.applicationState == .active else { return }
-        manager.stopUpdatingLocation()
-        guard enabled else { return self.emit("disabled") }
+        guard settings.authorizationStatus == .authorized else { return self.fail("notifications") }
+        guard enabled else { return self.fail("disabled") }
         switch manager.authorizationStatus {
         case .notDetermined:
           guard !self.requestingPermission else { return }
           self.requestingPermission = true
           manager.requestWhenInUseAuthorization()
-        case .restricted:
-          self.emit("restricted")
-        case .denied:
-          self.emit("denied")
+        case .restricted: self.fail("restricted")
+        case .denied: self.fail("denied")
         case .authorizedAlways, .authorizedWhenInUse:
-          guard manager.accuracyAuthorization == .fullAccuracy else { return self.emit("approximate") }
-          self.emit("waiting")
-          manager.startUpdatingLocation()
-        @unknown default:
-          self.emit("unavailable")
+          guard manager.accuracyAuthorization == .fullAccuracy else { return self.fail("approximate") }
+          if !self.tracking {
+            self.tracking = true
+            self.emit("waiting")
+            manager.startUpdatingLocation()
+          }
+        @unknown default: self.fail("unavailable")
         }
       }
     }
@@ -98,13 +153,51 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-    guard self.manager === manager, let fix = locations.last else { return }
-    emit("fix", fix: fix)
+    guard self.manager === manager, tracking, let trip, let fix = locations.last,
+          fix.timestamp > last, (-15.0...1.0).contains(fix.timestamp.timeIntervalSinceNow) else { return }
+    last = fix.timestamp
+    let radius = Double(trip.alarm.radius)
+    let valid = CLLocationCoordinate2DIsValid(fix.coordinate) && fix.horizontalAccuracy > 0 &&
+      fix.horizontalAccuracy <= min(100, radius / 2)
+    let rad = Double.pi / 180
+    let lat = fix.coordinate.latitude * rad
+    let dest = trip.place.latitude * rad
+    let lon = (fix.coordinate.longitude - trip.place.longitude) * rad
+    let a = pow(sin((lat - dest)/2), 2) + cos(lat) * cos(dest) * pow(sin(lon/2), 2)
+    let gap = 12742017.6 * asin(sqrt(min(1, a))) - radius
+    if valid && gap + fix.horizontalAccuracy <= 0 {
+      defaults.set(true, forKey: "tripArrived")
+      let content = UNMutableNotificationContent()
+      content.title = "Para po!"
+      content.body = trip.filipino
+        ? "Nasa loob ka ng \(trip.alarm.radius) m mula sa babaan."
+        : "Within \(trip.alarm.radius) m of your stop."
+      content.sound = .default
+      if trip.alarm.vibration && UIApplication.shared.applicationState == .active {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+      }
+      center.add(UNNotificationRequest(identifier: "arrival", content: content, trigger: nil))
+      if trip.alarm.repeat {
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 30, repeats: false)
+        center.add(UNNotificationRequest(identifier: "closer-repeat", content: content, trigger: trigger))
+      }
+      emit("arrived")
+      reset()
+      return
+    }
+    let battery = UIDevice.current.batteryLevel
+    let low = (battery >= 0 && battery <= 0.2) || ProcessInfo.processInfo.isLowPowerModeEnabled
+    // Core Location takes a displacement target, not a time interval.
+    let close = !valid || gap <= 1000 || fix.speed >= 20
+    manager.desiredAccuracy = close ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
+    manager.distanceFilter = close ? kCLDistanceFilterNone :
+      (gap <= 5000 || fix.speed >= 10 ? 15 : (gap <= 20000 ? 60 : 120)) * (low ? 1.25 : 1)
+    emit("fix", fix: fix, low: low)
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
     guard self.manager === manager else { return }
-    if (error as? CLError)?.code == .denied { resume() }
+    if (error as? CLError)?.code == .denied { fail("denied") }
     else { emit("unavailable") }
   }
 }
