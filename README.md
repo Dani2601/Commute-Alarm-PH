@@ -1,52 +1,106 @@
 # ParaPo
 
-Never miss your stop.
+**Never miss your stop.** ParaPo is an offline GPS commute alarm for Android and iOS. Choose a stop and how close you want to be when the alarm sounds. No account or map API key is required.
 
-React Native CLI · Android and iOS · TypeScript · NativeWind
+| Home | Pick on map | Alarm setup |
+| --- | --- | --- |
+| ![Home with quick destinations](docs/home-ios.png) | ![Ayala MRT Station selected on the Metro Manila map](docs/picker-android.png) | ![A 500 m alarm radius around Ayala MRT Station](docs/alarm-android.png) |
 
-The [SQLite foundation](docs/guides/database.md) initializes eight sample Philippine destinations and default settings on the device. Destination search reads SQLite offline. Bookmarks, theme, alarm defaults and trip history persist in SQLite on this device. Recent searches reset on reload. Live trips use native background location and local notifications. Power restrictions, silent mode and device settings can delay or silence alerts. Force-stopping ParaPo stops tracking.
+Home is shown on iOS. The other screenshots are from Android.
 
-[Home (iOS)](docs/home-ios.png) · [Alarm setup (Android)](docs/alarm-android.png) · [Trip preview (Android)](docs/trip-android.png) · [Arrival preview (Android)](docs/arrival-android.png)
+## Run locally
 
-## Try the flow
+Use Node.js 22.13 or later on the 22.x line or a compatible newer release. Run `npm ci` from the repository root, then prepare your target platform.
 
-Choose English or Filipino on first launch. You can change languages in Settings. Select **Set commute alarm**, search for Makati, choose Ayala MRT Station and pick a radius. Choose **Start live trip** and allow precise location and notifications for [live alerts](docs/guides/location.md). Open ParaPo after an interruption to resume or end the trip. MapLibre displays the sample destinations and their alarm radii using a bundled [Metro Manila map](docs/guides/maps.md). Under **Settings → Offline maps**, download neighborhood streets or delete them to free space. **End trip** records a cancellation. Use **Preview trip** and **Preview arrival** to explore the arrival actions. **I'm Here** records a completed trip. **End preview** records a cancellation. Filter Trip History by status or use **Repeat trip** to reopen the original alarm settings. **Remind Me Closer** halves the current radius down to 50 m.
+- **iOS** — On macOS, install Xcode and CocoaPods. Run `cd ios && pod install && cd ..`.
+- **Android** — Configure a JDK and the Android SDK with API 37, Build Tools 37.0.0 and NDK 27.1.12297006. Set `ANDROID_HOME` to the SDK directory and add `platform-tools` to your `PATH`.
 
-Try **mAkAt** for Makati City or **Cubao** for Araneta City. Search matches part of a landmark, city or area after a 250 ms pause. **Pick on map** displays catalog pins. Select a pin and tap **Use destination**. Selecting a destination from search adds it to recent searches. **Clear** resets that list. Home, Work and School open fixed examples independent of saved bookmarks. Use the bookmark on the alarm screen to save or remove a place. Trip preview and arrival preview use simulated illustrations. Trip preview uses a dark background in both themes. Use Settings to change the theme and default alarm controls. Restart to verify your changes. **Clear trip history** asks for confirmation and removes all completed and cancelled trips while keeping bookmarks and settings.
+Start Metro with `npm start`. In another terminal, run `npm run ios` or `npm run android` with a simulator or emulator available.
+
+On first launch, choose English or Filipino. You can change the language later in **Settings**. To explore the app without location or notification permissions, try a [trip preview](#preview-a-trip).
+
+## Set a commute alarm
+
+1. Tap **Set commute alarm** on Home. Search for **Makati** and choose **Ayala MRT Station**, or open **Pick on map**, select a pin and tap **Use destination**.
+2. Choose **500 m** to see the alert area around the station. Adjust **Vibration** and **Repeat alarm** for this trip.
+3. Choose **Preview trip** to rehearse the arrival actions or **Start live trip** to use GPS.
+
+Search covers eight sample Philippine destinations. It matches part of a landmark, city or area after a 250 ms pause. Try **mAkAt** for Makati City or **Cubao** for Araneta City. The map lets you choose from the same catalog. Verify the sample coordinates before traveling.
+
+## Preview a trip
+
+| Trip preview | Arrival preview |
+| --- | --- |
+| ![Simulated trip with 1.3 km remaining](docs/trip-android.png) | ![Arrival at Ayala MRT Station with a closer reminder available](docs/arrival-android.png) |
+
+The preview uses simulated illustrations and keeps the trip screen dark in both themes. It uses no GPS and sounds no alarm.
+
+1. Tap **Pause**, then **Resume**. Choose **Preview arrival** to see the arrival options.
+2. Tap **Remind Me Closer** to halve the radius from 500 m to 250 m. The minimum is 50 m.
+3. Preview arrival again and tap **I'm Here** to record a completed trip. **End preview** records a cancellation.
+
+## Live trips and arrival alerts
+
+Allow precise location and notifications when prompted. If access is blocked, choose **Open settings**, grant access and tap **Retry**.
+
+The blue dot shows your latest valid GPS position. Distance is measured in a straight line to the stop. The dashed ring marks the alert radius. GPS monitoring works even if the map cannot load.
+
+- **Pause** stops GPS updates until you resume. **End trip** records a cancellation.
+- **Repeat alarm** requests one additional notification after 30 seconds if the alarm is still active.
+- Reopen ParaPo to return to an active trip or a pending arrival. For an interrupted trip, choose **Resume trip** or **End trip**.
+
+Weak GPS and power restrictions can delay alerts. Silent mode, Focus and notification settings can suppress sound. Force-stopping the app stops tracking. See the [live alerts guide](docs/guides/location.md) for platform behavior and GPS simulation.
+
+## Settings and offline maps
+
+| Settings | Offline maps | Dark mode |
+| --- | --- | --- |
+| ![Language, appearance and alarm defaults](docs/settings-android.png) | ![Makati and BGC streets saved on the device](docs/offline-maps-android.png) | ![Dark alarm screen for SM Mall of Asia](docs/dark-mode-android.png) |
+
+Open **Settings** to choose a language, switch themes or change the default radius, vibration and repeat options for new alarms.
+
+ParaPo includes a Metro Manila overview. Open **Settings → Offline maps** while connected to download more street detail for a neighborhood. Zoom in to see the extra streets. Deleting a saved region keeps the overview and your bookmarks.
+
+Development builds download regions from Metro. Release builds need the versioned files to be publicly readable on `main`. See the [offline maps guide](docs/guides/maps.md) for coverage and download setup.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See the [data sources and changes](map-regions/README.md).
 
-## Local development
+## Saved places and trip history
 
-Use Node 22.13+ on the 22.x line or a compatible newer Node release, npm and the native build tools for the target platform.
+- **Saved Places** lists destinations you bookmark on the alarm screen. Tap the bookmark again to remove a place. The Home, Work and School shortcuts open fixed examples independently of your bookmarks.
+- **Recent searches** lists destinations selected from search. Tap **Clear** to reset the list. It also resets when the app reloads.
+- **Trip History** includes preview and live trips. Filter by status or choose **Repeat trip** to reopen the original alarm settings. Confirm **Clear trip history** to delete completed and cancelled trips while keeping bookmarks and settings.
 
-1. Run `npm ci`.
-2. For iOS, install Xcode and CocoaPods and run `cd ios && pod install && cd ..`.
-3. For Android, configure a JDK and Android SDK including API 37, build tools 37.0.0 and NDK 27.1.12297006. Set ANDROID_HOME to the SDK directory and add platform-tools to PATH.
-4. Start Metro with `npm start`. In a second terminal run `npm run ios` or `npm run android` with an available simulator or emulator.
-
-## Automated testing
-
-Run `npm run lint`, `npm run typecheck` and `npm run test:ci` to reproduce the pull request checks. Jest and React Native Testing Library cover the preview and live flows. Open `coverage/index.html` for the local report. The [testing guide](docs/guides/testing.md) explains how to run individual tests and read the GitHub Actions summary.
-
-See the [development workflow](AGENTS.md#development-workflow) before making changes. Use the [pull request format](docs/reference/merge-request-format.md) when preparing a review.
-
-## Styling
-
-Use NativeWind 4 with Tailwind CSS 3. Write utilities in `className` and keep shared tokens in `tailwind.config.js`. The shared `Page` component applies the selected light or dark palette from `src/theme/index.ts`. See [AGENTS.md](AGENTS.md#styling-with-nativewind) for conventions.
-
-After pulling the NativeWind migration, run `npm ci`, update iOS pods and rebuild the native app for Reanimated and Worklets. Restart Metro with `npm start -- --reset-cache` if it was running before the configuration changed.
+[SQLite](docs/guides/database.md) stores bookmarks, preferences, trip history and downloaded regions on this device. Trip recovery keeps the active destination and alarm settings without saving a GPS trail.
 
 ## Structure
 
+ParaPo uses React Native CLI, TypeScript, NativeWind 4 and Tailwind CSS 3. Use `className` for styling and keep shared tokens in `tailwind.config.js`. The shared `Page` component applies the selected palette. See the [styling guide](AGENTS.md#styling-with-nativewind).
+
 - `App.tsx` mounts the store and safe-area provider.
-- `src/navigation` defines the tab and stack routes and parameters.
-- `src/features` contains the dashboard, search, alarm form, preview, saved places, history and settings.
-- `src/components` contains shared controls and an original SVG jeepney.
-- `src/theme` contains type and color tokens.
+- `src/navigation` defines tab and stack routes and parameters.
+- `src/features` contains the screens for onboarding, search, alarms, trips, saved places, history and settings.
+- `src/components` contains shared controls and the SVG jeepney.
+- `src/theme` defines typography and colors. Both platforms use the Poppins files in `android/app/src/main/assets/fonts`.
 - `src/commute.ts` defines sample destinations and shared commute types.
+- `src/location` connects the trip monitor to native location services.
+- `src/maps` contains MapLibre components, geometry and the bundled map.
 - `src/database` handles SQLite initialization, migrations and repositories.
 - `src/store` restores local data, coordinates writes and holds session state.
-- `android/app/src/main/assets/fonts` contains Poppins files shared with the iOS Xcode target. See Poppins-LICENSE.txt.
 
-See [the roadmap](DEVELOPMENT_PLAN.md) and [remaining modules](TASKS.md) for later implementation.
+After native dependency changes, reinstall dependencies, update iOS pods and rebuild the app. Restart Metro with `npm start -- --reset-cache` after styling configuration changes.
+
+## Checks
+
+The [ParaPo checks workflow](.github/workflows/checks.yml) runs on pull requests and pushes to `main`. Run the same checks locally from the repository root.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm run test:ci
+```
+
+Jest and React Native Testing Library cover preview and live trip flows. Run `npm test -- __tests__/App.test.tsx` for the app suite or open `coverage/index.html` after the full run. See the [testing guide](docs/guides/testing.md) for device checks and CI results.
+
+Read the [development workflow](AGENTS.md#development-workflow) and [pull request format](docs/reference/merge-request-format.md) before contributing. The [roadmap](DEVELOPMENT_PLAN.md) and [module checklist](TASKS.md) track upcoming work.
