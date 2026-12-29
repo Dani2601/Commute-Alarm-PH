@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { cssInterop, useUnstableNativeVariable } from 'nativewind';
+import { NativeMap } from '../src/maps/NativeMap';
 import { Page } from '../src/components/ui';
 import { Root } from '../src/navigation/Root';
 import App from '../App';
@@ -24,6 +25,7 @@ import {
 } from '../src/location/native';
 import type { LocationEvent } from '../src/location/monitor';
 
+jest.mock('../src/maps/NativeMap', () => ({ NativeMap: jest.fn(() => null) }));
 jest.mock('../src/location/native', () => ({
   locationWatch: jest.fn(),
   clearTrip: jest.fn(),
@@ -86,13 +88,9 @@ test('a paused trip cannot trigger arrival and a closer reminder halves the radi
   await renderPreview();
   await press('Set commute alarm');
   await fireEvent.press(screen.getByText('Rizal Park'));
-  expect(
-    screen.getByLabelText('Illustrative map, 500 m alarm radius'),
-  ).toBeVisible();
+  expect(screen.getByLabelText('Alarm radius · 500 m')).toBeVisible();
   await press('1 km');
-  expect(
-    screen.getByLabelText('Illustrative map, 1000 m alarm radius'),
-  ).toBeVisible();
+  expect(screen.getByLabelText('Alarm radius · 1000 m')).toBeVisible();
   expect(screen.getByText('Alert within 1 km')).toBeVisible();
   await press('Preview trip');
   expect(screen.getByText('Demo')).toBeVisible();
@@ -201,6 +199,7 @@ test('search clears recent choices and remembers sample map selections', async (
   expect(screen.queryByText('Recent searches')).toBeNull();
   await press('Pick on map');
   await fireEvent.press(screen.getByText('UP Diliman'));
+  await press('Use destination');
   await press('Go back');
   await press('Back to list');
   expect(screen.getByText('Recent searches')).toBeVisible();
@@ -598,15 +597,13 @@ test('first launch saves Filipino without starting a location watch', async () =
 test('a stopped trip waits for explicit recovery and supports cancellation', async () => {
   jest.mocked(locationWatch).mockClear();
   jest.mocked(clearTrip).mockClear();
-  jest
-    .mocked(recoverTrip)
-    .mockResolvedValueOnce({
-      name: 'Recovery',
-      params: {
-        place: places[1],
-        alarm: { radius: 500, repeat: false, vibration: true },
-      },
-    });
+  jest.mocked(recoverTrip).mockResolvedValueOnce({
+    name: 'Recovery',
+    params: {
+      place: places[1],
+      alarm: { radius: 500, repeat: false, vibration: true },
+    },
+  });
   await renderPreview();
   expect(screen.getByText('Resume trip?')).toBeVisible();
   expect(locationWatch).not.toHaveBeenCalled();
@@ -630,4 +627,46 @@ test('blocked notifications and low power are visible', async () => {
     lowBattery: true,
   });
   expect(screen.getByText(/Low power/)).toBeVisible();
+});
+
+test('map renderer failure leaves GPS and arrival actions available without downloaded streets', async () => {
+  const { emit } = await startLive();
+  const props = jest.mocked(NativeMap).mock.calls.at(-1)![0];
+  await act(async () => {
+    props.fail();
+  });
+  expect(screen.getByText(/Map unavailable/)).toBeVisible();
+  await emit({ status: 'arrived' });
+  expect(screen.getByText('Within range')).toBeVisible();
+  await press("I'm Here");
+  expect(screen.getByText('Recent trips')).toBeVisible();
+});
+
+test('an offline street download can be confirmed and deleted without touching bookmarks', async () => {
+  const db = await getDatabase();
+  await db.savedPlaces.save(places[1].id);
+  const data = require('../test/regions').file('makati');
+  const fetcher = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue({
+      ok: true,
+      headers: { get: () => null },
+      text: async () => data,
+    } as unknown as Response);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Settings'));
+  await press('Offline maps');
+  expect(fetcher).not.toHaveBeenCalled();
+  await press('Download Makati · BGC');
+  expect(await db.maps.read('makati')).toBe(data);
+  await press('Delete Makati · BGC');
+  expect(await db.maps.list()).toHaveLength(1);
+  await act(async () => {
+    await alert.mock.calls[0][2]
+      ?.find(action => action.text === 'Delete')
+      ?.onPress?.();
+  });
+  expect(await db.maps.list()).toEqual([]);
+  expect(await db.savedPlaces.list()).toEqual([places[1]]);
 });

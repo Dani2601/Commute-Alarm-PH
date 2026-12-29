@@ -17,16 +17,14 @@ export function PreviewMap({
   radius,
   remaining,
   arrival = false,
-  live = false,
 }: {
   radius: number;
   remaining?: number;
   arrival?: boolean;
-  live?: boolean;
 }) {
   const dark = usePreview(s => s.dark);
   const trip = remaining !== undefined;
-  const dim = dark || (trip && !live) || arrival;
+  const dim = dark || trip || arrival;
   const ring = arrival ? '#00D5FF' : (dim ? night : day).ring;
   const x = trip ? 284 : 180,
     y = trip ? 69 : arrival ? 122 : 114;
@@ -99,7 +97,7 @@ export function PreviewMap({
     </View>
   );
 }
-export function Streets({ dark }: { dark: boolean }) {
+function Streets({ dark }: { dark: boolean }) {
   const colors = dark ? night : day;
   return (
     <G>

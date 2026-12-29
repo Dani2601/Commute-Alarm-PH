@@ -57,6 +57,14 @@ const migrations: ((execute: Execute) => Promise<void>)[] = [
       "ALTER TABLE settings ADD COLUMN language TEXT CHECK(language IN ('en','fil'))",
     );
   },
+  async execute => {
+    await execute(`CREATE TABLE map_regions (
+      id TEXT PRIMARY KEY NOT NULL,
+      bytes INTEGER NOT NULL CHECK(bytes > 0),
+      saved_at INTEGER NOT NULL,
+      geojson TEXT NOT NULL
+    )`);
+  },
 ];
 
 export async function migrate(db: Connection) {

@@ -2,11 +2,13 @@
 
 ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and live and preview trip outcomes persist across launches. Search recents are session-only. Native trip recovery uses private Android SharedPreferences or iOS UserDefaults for the destination, alarm and arrival flag. No GPS samples are persisted. Home, Work and School remain fixed shortcuts independent of bookmarks.
 
+Version 3 adds `map_regions` for optional [street detail](maps.md). Downloaded GeoJSON, its ID, byte count and save time share one row.
+
 Version 2 adds a nullable settings.language field. A missing choice opens onboarding. Saving en or fil completes onboarding and preserves the other settings.
 
 ## Destination search
 
-The initial list, clearing the field and opening the illustrative picker use the full local catalog. Search resolves recent selections by ID and omits missing rows. The picker does not request GPS or map tiles.
+The initial list, clearing the field and opening the map picker use the full local catalog. Search resolves recent selections by ID and omits missing rows. The picker does not request GPS or map tiles.
 
 For nonempty input the screen waits 250 ms after typing, ignores superseded reads and offers retry on failure. The repository binds the trimmed query to SQLite `instr` over the landmark name and area. This supports literal substring matches including punctuation. Cities are stored in the area field. SQLite’s built-in `lower` handles ASCII case folding for this sample catalog. Revisit Unicode matching and indexing before expanding the dataset.
 
@@ -31,7 +33,7 @@ After pulling this branch, run `npm ci`, run `cd ios && pod install && cd ..` fo
 - `src/store/persistence.ts` queues changes per store and updates Redux after SQLite succeeds. Settings changes merge with the last successful values. Failures show an alert and leave the previous values in place. A failed trip save stays on the current screen for retry.
 - **End preview** or **End trip** records a cancellation and **I'm Here** records a completion. Each retains the starting alarm even after a closer reminder. Back navigation leaves the trip without a history entry. **Clear trip history** removes all records after confirmation, regardless of the active filter.
 - The file lives in the Android app database directory or the iOS app Library directory. No external storage permissions are required. There is no application-level encryption. Do not store raw GPS traces.
-- The database contains `destinations`, `saved_places`, `settings` and `trip_history`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
+- The database contains `destinations`, `saved_places`, `settings`, `trip_history` and `map_regions`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
 - Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add/clear` through the service. Keep SQL out of screens and Redux reducers.
 
 ## Migrations
@@ -54,4 +56,4 @@ SELECT count(*) FROM saved_places;
 SELECT count(*) FROM trip_history;
 ```
 
-Expect version 2, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.
+Expect version 3, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.

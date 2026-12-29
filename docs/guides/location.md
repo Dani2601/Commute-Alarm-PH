@@ -14,7 +14,7 @@ System notifications use the device’s notification sound. Android selects vibr
 
 Android targets 120, 60, 15 and 5 seconds as distance to the alert boundary drops through 20 km, 5 km and 1 km. Within 250 m or with a weak fix it targets 2 seconds. iOS uses displacement filters of 120, 60 and 15 m and best accuracy close to the stop. Higher speeds shorten sampling. Low power can increase the spacing of distant readings. These targets depend on the OS.
 
-The map is illustrative and the catalog contains sample coordinates. Verify the destination before travel.
+The [offline map](maps.md) uses local vector data and the catalog contains sample coordinates. The map is optional for live tracking. Verify the destination before travel.
 
 - Ignore out-of-order fixes, readings at least 15 seconds old and timestamps more than one second ahead. Hide the distance when a reading expires.
 - Require valid coordinates and positive accuracy within both 100 m and half the selected radius. Poor readings show a weak signal message.

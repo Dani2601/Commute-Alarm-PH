@@ -23,6 +23,35 @@ function alarmValues(value: Alarm) {
 }
 export function repositories(execute: Execute) {
   return {
+    maps: {
+      async list() {
+        const { rows } = await execute(
+          'SELECT id,bytes,saved_at FROM map_regions ORDER BY id',
+        );
+        return rows.map(row => ({
+          id: String(row.id),
+          bytes: Number(row.bytes),
+          savedAt: Number(row.saved_at),
+        }));
+      },
+      async read(id: string) {
+        const { rows } = await execute(
+          'SELECT geojson FROM map_regions WHERE id=?',
+          [id],
+        );
+        return rows[0] ? String(rows[0].geojson) : null;
+      },
+      async save(id: string, geojson: string) {
+        await execute(
+          `INSERT OR REPLACE INTO map_regions(id,bytes,saved_at,geojson)
+          VALUES (?,length(CAST(? AS BLOB)),?,?)`,
+          [id, geojson, Date.now(), geojson],
+        );
+      },
+      async remove(id: string) {
+        await execute('DELETE FROM map_regions WHERE id=?', [id]);
+      },
+    },
     destinations: {
       async search(query: string) {
         // instr treats %, _ and quotes as literal input, including in partial matches.

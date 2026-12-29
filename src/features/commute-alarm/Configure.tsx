@@ -7,7 +7,7 @@ import { Bookmark, Play, Navigation, Bell } from 'lucide-react-native';
 import { useAppDispatch, usePreview } from '../../store';
 import { setBookmark } from '../../store/persistence';
 import { Page, Button } from '../../components/ui';
-import { PreviewMap } from '../../components/PreviewMap';
+import { TripMap } from '../../maps/TripMap';
 import { Routes } from '../../navigation/types';
 
 import { useColors } from '../../theme';
@@ -29,7 +29,7 @@ export function Configure({
   const saved = usePreview(s => s.saved.some(p => p.id === place.id));
   return (
     <Page title={t('Commute alarm')} back>
-      <PreviewMap radius={alarm.radius} />
+      <TripMap place={place} radius={alarm.radius} />
       <View className="flex-row items-center px-1">
         <View className="flex-1">
           <Text className="font-poppins-bold text-[22px] text-ink">

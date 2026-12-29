@@ -10,17 +10,15 @@ import {
 import {
   Clock,
   LocateFixed,
-  MapPin,
   RefreshCw,
   Search as Magnifier,
   X,
 } from 'lucide-react-native';
-import Svg from 'react-native-svg';
+import { Picker } from '../offline-maps/Picker';
 import { useDispatch } from 'react-redux';
 import { Page, Places, Button, DemoBadge, heading } from '../../components/ui';
 import { EmptyState } from '../../components/EmptyState';
-import { Streets } from '../../components/PreviewMap';
-import { useColors, blue } from '../../theme';
+import { useColors } from '../../theme';
 import { clearRecent, remember, Place, usePreview } from '../../store';
 import { useNav } from '../../navigation/types';
 import { getDatabase } from '../../database';
@@ -154,8 +152,7 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
     [picking, setPicking] = useState(false);
   const c = useColors(),
     nav = useNav(),
-    dispatch = useDispatch(),
-    dark = usePreview(s => s.dark);
+    dispatch = useDispatch();
   const term = picking ? '' : query.trim();
   const { items, retry } = useDestinations(term, load);
   const pins = picking && Array.isArray(items) ? items : [];
@@ -163,6 +160,12 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
     dispatch(remember(place));
     nav.navigate('Configure', { place });
   }
+  if (pins.length)
+    return (
+      <Page title={t('Pick on map')} back>
+        <Picker places={pins} select={select} close={() => setPicking(false)} />
+      </Page>
+    );
   return (
     <Page title={t('Where to?')} back badge={<DemoBadge />}>
       <View className="flex-row items-center gap-3 rounded-full bg-surface px-4">
@@ -190,79 +193,22 @@ export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
           </Pressable>
         )}
       </View>
-      <View className="overflow-hidden rounded-panel">
-        <View className="absolute inset-0">
-          <Svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 360 244"
-            preserveAspectRatio="xMidYMid slice"
-          >
-            <Streets dark={dark} />
-          </Svg>
-        </View>
-        {pins.length ? (
-          <View className="gap-4 p-4">
-            {Array.from({ length: Math.ceil(pins.length / 2) }, (_, i) => (
-              <View
-                key={i}
-                className="flex-row items-center justify-between gap-2"
-              >
-                {pins.slice(i * 2, i * 2 + 2).map(p => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={p.id}
-                    onPress={() => select(p)}
-                    className="min-h-11 shrink flex-row items-center gap-1 rounded-xl bg-surface px-2 active:opacity-60"
-                  >
-                    <MapPin color={c.accent} size={18} />
-                    <Text className="shrink font-poppins-semi text-[13px] text-ink">
-                      {p.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            className="h-[120px] items-start justify-end p-3 active:opacity-75"
-            onPress={() => setPicking(true)}
-          >
-            <View className="absolute right-[18%] top-6">
-              <MapPin size={40} fill={blue} color="white" />
-            </View>
-            <View className="flex-row items-center gap-2 rounded-full bg-surface px-4 py-2.5">
-              <LocateFixed color={c.ink} size={19} />
-              <Text className="font-poppins-semi text-[14px] text-ink">
-                {t('Pick on map')}
-              </Text>
-            </View>
-          </Pressable>
-        )}
-      </View>
-      {pins.length ? (
-        <>
-          <Text className={heading}>{t('Choose a sample pin')}</Text>
-          <Button
-            title={t('Back to list')}
-            secondary
-            onPress={() => setPicking(false)}
-          />
-        </>
-      ) : (
-        <Destinations
-          items={items}
-          retry={retry}
-          query={term}
-          clear={() => {
-            setPicking(false);
-            setQuery('');
-          }}
-          select={select}
-        />
-      )}
+      <Button
+        title={t('Pick on map')}
+        icon={LocateFixed}
+        secondary
+        onPress={() => setPicking(true)}
+      />
+      <Destinations
+        items={items}
+        retry={retry}
+        query={term}
+        clear={() => {
+          setPicking(false);
+          setQuery('');
+        }}
+        select={select}
+      />
     </Page>
   );
 }

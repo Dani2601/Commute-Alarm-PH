@@ -22,6 +22,7 @@ import { Home } from '../features/dashboard/Home';
 import { Saved } from '../features/saved-places/Saved';
 import { History } from '../features/trip-history/History';
 import { Settings } from '../features/settings/Settings';
+import { OfflineMaps } from '../features/offline-maps/OfflineMaps';
 import { Search } from '../features/destinations/Search';
 import { Configure } from '../features/commute-alarm/Configure';
 import { Live } from '../features/trip-monitoring/Live';
@@ -123,6 +124,7 @@ function Router() {
           }}
         >
           <Stack.Screen name="Main" component={Main} />
+          <Stack.Screen name="OfflineMaps" component={OfflineMaps} />
           <Stack.Screen name="Search" component={Search} />
           <Stack.Screen name="Configure" component={Configure} />
           <Stack.Screen
