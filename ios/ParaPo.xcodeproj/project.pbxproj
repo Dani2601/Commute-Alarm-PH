@@ -13,12 +13,12 @@
 		55400DBD929F4D8DCE84ED4F /* Poppins-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 585FBCFACC809E5DA0B0A454 /* Poppins-Medium.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
-		A00300000000000000000001 /* ParaPoLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000000 /* ParaPoLocation.swift */; };
-		A00300000000000000000003 /* ParaPoLocationBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000002 /* ParaPoLocationBridge.m */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8C00808CB99D9E60636A4763 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		8DAAAC006E0D667A2BD2C107 /* Poppins-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52E417FA2F33D0E1818F5E52 /* Poppins-Regular.ttf */; };
 		9CF51C99E4CDDBFA2794BC7F /* Poppins-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7606E2FCAF4701CB43097D7D /* Poppins-SemiBold.ttf */; };
+		A00300000000000000000001 /* ParaPoLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000000 /* ParaPoLocation.swift */; };
+		A00300000000000000000003 /* ParaPoLocationBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000002 /* ParaPoLocationBridge.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,9 +35,9 @@
 		7606E2FCAF4701CB43097D7D /* Poppins-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Poppins-SemiBold.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = ParaPo/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = ParaPo/SceneDelegate.swift; sourceTree = "<group>"; };
+		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = ParaPo/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A00300000000000000000000 /* ParaPoLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ParaPoLocation.swift; path = ParaPo/ParaPoLocation.swift; sourceTree = "<group>"; };
 		A00300000000000000000002 /* ParaPoLocationBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ParaPoLocationBridge.m; path = ParaPo/ParaPoLocationBridge.m; sourceTree = "<group>"; };
-		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = ParaPo/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -142,12 +142,16 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				A1FB5E6B9553CF56ECE52F71 /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = ParaPo;
+			packageProductDependencies = (
+				05C243AD612B9B68CD3667AB /* MapLibre */,
+			);
 			productName = ParaPo;
 			productReference = 13B07F961A680F5B00A75B9A /* ParaPo.app */;
 			productType = "com.apple.product-type.application";
@@ -174,6 +178,9 @@
 				Base,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
+			packageReferences = (
+				8B306A20F591CD6876A9D46A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+			);
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -233,6 +240,25 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ParaPo/Pods-ParaPo-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		A1FB5E6B9553CF56ECE52F71 /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "[MapLibre React Native] Remove MapLibre.xcframework-ios.signature";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "rm -rf \"$CONFIGURATION_BUILD_DIR/MapLibre.xcframework-ios.signature\"";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -526,6 +552,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		8B306A20F591CD6876A9D46A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = exactVersion;
+				version = 6.31.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		05C243AD612B9B68CD3667AB /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8B306A20F591CD6876A9D46A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
 }

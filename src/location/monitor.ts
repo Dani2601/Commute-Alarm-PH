@@ -17,6 +17,7 @@ export type Reading =
       meters: number;
       accuracy: number;
       lowBattery?: boolean;
+      position?: Point;
     };
 export type Watch = (receive: (event: LocationEvent) => void) => () => void;
 export const freshnessMs = 15000;
@@ -86,6 +87,11 @@ export function monitor(
       meters,
       accuracy,
       lowBattery: event.lowBattery,
+      ...(arrived
+        ? {}
+        : {
+            position: { latitude: event.latitude, longitude: event.longitude },
+          }),
     });
   }
   receive({ status: 'waiting' });

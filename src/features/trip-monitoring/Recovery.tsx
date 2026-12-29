@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Page, Button, heading } from '../../components/ui';
-import { PreviewMap } from '../../components/PreviewMap';
+import { TripMap } from '../../maps/TripMap';
 import type { Routes } from '../../navigation/types';
 import { useFinishTrip } from './useFinishTrip';
 import { distance } from '../commute-alarm/Preferences';
@@ -17,7 +17,7 @@ export function Recovery({
   const t = useText();
   return (
     <Page title={t('Resume trip?')} back live>
-      <PreviewMap radius={alarm.radius} live />
+      <TripMap place={place} radius={alarm.radius} />
       <View className="rounded-panel border border-divider p-4 gap-2">
         <Text className={heading}>{place.name}</Text>
         <Text className="font-poppins text-muted">{place.area}</Text>

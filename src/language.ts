@@ -156,6 +156,28 @@ const filipino: Record<string, string> = {
   'Repeat trip to': 'Ulitin ang biyahe papuntang',
   Manage: 'Pamahalaan',
   Demo: 'Halimbawa',
+  'Offline maps': 'Mga offline na mapa',
+  'GPS alerts work without map downloads.':
+    'Gumagana ang mga abiso ng GPS kahit walang na-download na mapa.',
+  'Included · major roads and parks': 'Kasama · pangunahing kalsada at parke',
+  'Available regions': 'Mga puwedeng i-download',
+  'Saved regions': 'Mga naka-save na lugar',
+  'Download local streets for the areas around sample stops.':
+    'I-download ang mga kalye sa paligid ng mga halimbawang babaan.',
+  Download: 'I-download',
+  Delete: 'Burahin',
+  'Delete offline map?': 'Burahin ang offline na mapa?',
+  'Map unavailable': 'Hindi makuha ang mapa',
+  'Check your connection and storage, then try again. Your GPS alerts still work.':
+    'Suriin ang koneksyon at espasyo sa telepono. Gumagana pa rin ang mga abiso ng GPS.',
+  'Use destination': 'Piliin ang babaan',
+  'Choose a stop': 'Pumili ng babaan',
+  'Zoom in': 'Ilapit',
+  'Zoom out': 'Ilayo',
+  Recenter: 'Igitna',
+  'Current location': 'Lokasyon mo',
+  'Map unavailable. You can still choose a stop and use GPS alerts.':
+    'Hindi mabuksan ang mapa. Maaari pa ring pumili ng babaan at gumamit ng GPS.',
 };
 export const translate = (enabled: boolean) => (text: string) =>
   enabled ? filipino[text] ?? text : text;

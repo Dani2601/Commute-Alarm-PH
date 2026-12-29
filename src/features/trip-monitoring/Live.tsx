@@ -12,7 +12,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Routes } from '../../navigation/types';
 import { Page, Button } from '../../components/ui';
-import { PreviewMap } from '../../components/PreviewMap';
+import { TripMap } from '../../maps/TripMap';
 import { useColors } from '../../theme';
 import { formatDistance } from '../../location/distance';
 import { useLiveTrip } from '../../location/useLiveTrip';
@@ -81,12 +81,7 @@ export function Live({
         </Text>
       }
     >
-      <View>
-        <PreviewMap radius={alarm.radius} remaining={fix?.meters} live />
-        <Text className="absolute bottom-3 right-3 rounded-lg bg-surface px-2 py-1 font-poppins-medium text-[11px] text-ink">
-          {t('Illustrative map')}
-        </Text>
-      </View>
+      <TripMap place={place} radius={alarm.radius} current={fix?.position} />
       <View className="gap-4 rounded-panel border border-divider bg-surface p-4">
         <View>
           <Text className="font-poppins-bold text-[22px] text-ink">

@@ -7,6 +7,7 @@ import { clearTrip } from '../../location/native';
 import { useFinishTrip } from './useFinishTrip';
 import { Routes } from '../../navigation/types';
 import { Page, Button, DemoBadge } from '../../components/ui';
+import { TripMap } from '../../maps/TripMap';
 import { PreviewMap } from '../../components/PreviewMap';
 import { dark } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
@@ -107,7 +108,11 @@ export function Arrival({
       arrival
       badge={live ? undefined : <DemoBadge compact />}
     >
-      <PreviewMap radius={alarm.radius} arrival />
+      {live ? (
+        <TripMap place={place} radius={alarm.radius} />
+      ) : (
+        <PreviewMap radius={alarm.radius} arrival />
+      )}
       <View className="items-center gap-1">
         <Text className="text-center font-poppins-bold text-[48px] leading-[58px] text-ink">
           {t('Para po!')}
