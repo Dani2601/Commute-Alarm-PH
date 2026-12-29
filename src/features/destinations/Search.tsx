@@ -20,41 +20,63 @@ import { Page, Places, Button, DemoBadge, heading } from '../../components/ui';
 import { EmptyState } from '../../components/EmptyState';
 import { Streets } from '../../components/PreviewMap';
 import { useColors, blue } from '../../theme';
-import { clearRecent, remember, Place, places, usePreview } from '../../store';
+import { clearRecent, remember, Place, usePreview } from '../../store';
 import { useNav } from '../../navigation/types';
+import { getDatabase } from '../../database';
 
-const loadSamples = async () => places;
+async function searchDestinations(query: string) {
+  const { destinations } = await getDatabase();
+  return query ? destinations.search(query) : destinations.list();
+}
+
+type Loader = (query: string) => Promise<Place[]>;
+type Items = Place[] | 'error' | 'loading';
+
+function useDestinations(query: string, load: Loader) {
+  const [attempt, retry] = useState(0);
+  const [result, setResult] = useState<{ query: string; items: Items }>({
+    query,
+    items: 'loading',
+  });
+  useEffect(() => {
+    let active = true;
+    setResult({ query, items: 'loading' });
+    async function run() {
+      try {
+        const data = await load(query);
+        if (active) setResult({ query, items: data });
+      } catch {
+        if (active) setResult({ query, items: 'error' });
+      }
+    }
+    // Load the catalog immediately on entry or clear. Only debounce typing.
+    const timer = query ? setTimeout(run, 250) : undefined;
+    if (!query) run();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [load, query, attempt]);
+  const items: Items = result.query === query ? result.items : 'loading';
+  return { items, retry: () => retry(n => n + 1) };
+}
+
 function Destinations({
-  load,
+  items,
   query,
   clear,
   select,
+  retry,
 }: {
-  load: () => Promise<Place[]>;
+  items: Items;
   query: string;
   clear: () => void;
   select: (p: Place) => void;
+  retry: () => void;
 }) {
-  const recent = usePreview(s => s.recent),
+  const recentChoices = usePreview(s => s.recent),
     dispatch = useDispatch(),
     c = useColors();
-  const [attempt, retry] = useState(0);
-  const [items, setItems] = useState<Place[] | 'error' | 'loading'>('loading');
-  useEffect(() => {
-    let active = true;
-    setItems('loading');
-    load().then(
-      data => {
-        if (active) setItems(data);
-      },
-      () => {
-        if (active) setItems('error');
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [load, attempt]);
   if (items === 'loading')
     return (
       <>
@@ -79,26 +101,20 @@ function Destinations({
     return (
       <>
         <EmptyState kind="error" />
-        <Button
-          title="Try again"
-          icon={RefreshCw}
-          onPress={() => retry(n => n + 1)}
-        />
+        <Button title="Try again" icon={RefreshCw} onPress={retry} />
       </>
     );
-  const matches = items.filter(p =>
-    (p.name + ' ' + p.area).toLowerCase().includes(query),
-  );
-  if (!matches.length)
+  if (!items.length)
     return (
       <>
         <EmptyState kind="search" />
         <Button title="Clear search" secondary onPress={clear} />
       </>
     );
-  const results = query
-    ? matches
-    : matches.filter(p => !recent.some(r => r.id === p.id));
+  const recent = query
+    ? []
+    : recentChoices.flatMap(choice => items.filter(p => p.id === choice.id));
+  const results = items.filter(p => !recent.some(r => r.id === p.id));
   return (
     <>
       {!query && recent.length > 0 && (
@@ -116,23 +132,28 @@ function Destinations({
           <Places items={recent} icon={Clock} onSelect={select} />
         </>
       )}
-      <Text className={heading}>
-        {query ? 'Search results' : 'Popular destinations'}
-      </Text>
-      <Places items={results} onSelect={select} />
+      {results.length > 0 && (
+        <>
+          <Text className={heading}>
+            {query ? 'Search results' : 'Popular destinations'}
+          </Text>
+          <Places items={results} onSelect={select} />
+        </>
+      )}
     </>
   );
 }
 
-export function Search({
-  load = loadSamples,
-}: { load?: () => Promise<Place[]> } = {}) {
+export function Search({ load = searchDestinations }: { load?: Loader } = {}) {
   const [query, setQuery] = useState(''),
     [picking, setPicking] = useState(false);
   const c = useColors(),
     nav = useNav(),
     dispatch = useDispatch(),
     dark = usePreview(s => s.dark);
+  const term = picking ? '' : query.trim();
+  const { items, retry } = useDestinations(term, load);
+  const pins = picking && Array.isArray(items) ? items : [];
   function select(place: Place) {
     dispatch(remember(place));
     nav.navigate('Configure', { place });
@@ -175,21 +196,17 @@ export function Search({
             <Streets dark={dark} />
           </Svg>
         </View>
-        {picking ? (
+        {pins.length ? (
           <View className="gap-4 p-4">
-            {[
-              [places[2], places[4]],
-              [places[3], places[1]],
-              [places[0], places[5]],
-            ].map((row, i) => (
+            {Array.from({ length: Math.ceil(pins.length / 2) }, (_, i) => (
               <View
                 key={i}
                 className="flex-row items-center justify-between gap-2"
               >
-                {row.map(p => (
+                {pins.slice(i * 2, i * 2 + 2).map(p => (
                   <Pressable
                     accessibilityRole="button"
-                    key={p.name}
+                    key={p.id}
                     onPress={() => select(p)}
                     className="min-h-11 shrink flex-row items-center gap-1 rounded-xl bg-surface px-2 active:opacity-60"
                   >
@@ -220,7 +237,7 @@ export function Search({
           </Pressable>
         )}
       </View>
-      {picking ? (
+      {pins.length ? (
         <>
           <Text className={heading}>Choose a sample pin</Text>
           <Button
@@ -231,9 +248,13 @@ export function Search({
         </>
       ) : (
         <Destinations
-          load={load}
-          query={query.trim().toLowerCase()}
-          clear={() => setQuery('')}
+          items={items}
+          retry={retry}
+          query={term}
+          clear={() => {
+            setPicking(false);
+            setQuery('');
+          }}
           select={select}
         />
       )}

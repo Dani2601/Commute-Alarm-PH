@@ -1,7 +1,7 @@
 # Module checklist
 
 - [x] Phase 2.1 SQLite initialization, sample coordinates, migrations and typed repositories
-- [ ] Phase 2.2 Connect destination search to the local catalog
+- [x] Phase 2.2 Connect destination search to the local catalog
 - [ ] Phases 2.3–2.5 Connect bookmarks, preferences and trip history to SQLite
 
 Remaining modules
