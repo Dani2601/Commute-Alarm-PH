@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View, Pressable } from 'react-native';
+import { Vibrate, Repeat } from 'lucide-react-native';
 import { Toggle } from '../../components/ui';
 import { Alarm } from '../../store';
 
@@ -13,11 +14,11 @@ export function Preferences({
   onChange: (a: Alarm) => void;
 }) {
   return (
-    <View className="gap-3 rounded-panel bg-surface p-4">
-      <Text className="font-poppins-semi text-[17px] text-ink">
+    <View className="gap-3">
+      <Text className="font-poppins-bold text-[18px] text-ink">
         Alarm radius
       </Text>
-      <View className="flex-row flex-wrap gap-2">
+      <View className="flex-row flex-wrap gap-1.5">
         {[100, 300, 500, 1000, 2000].map(radius => {
           const selected = radius === alarm.radius;
           return (
@@ -27,14 +28,16 @@ export function Preferences({
               accessibilityState={{ selected }}
               onPress={() => onChange({ ...alarm, radius })}
               className={
-                'min-h-11 justify-center rounded-xl px-3 ' +
-                (selected ? 'bg-primary' : 'bg-tint')
+                'min-h-11 grow items-center justify-center rounded-xl border px-1.5 ' +
+                (selected
+                  ? 'border-primary bg-primary'
+                  : 'border-divider bg-surface')
               }
             >
               <Text
                 className={
-                  'font-poppins-medium text-[14px] ' +
-                  (selected ? 'text-white' : 'text-accent')
+                  'font-poppins-semi text-[13px] ' +
+                  (selected ? 'text-white' : 'text-ink')
                 }
               >
                 {distance(radius)}
@@ -43,16 +46,24 @@ export function Preferences({
           );
         })}
       </View>
-      <Toggle
-        title="Vibration"
-        value={alarm.vibration}
-        onChange={vibration => onChange({ ...alarm, vibration })}
-      />
-      <Toggle
-        title="Repeat alarm"
-        value={alarm.repeat}
-        onChange={repeat => onChange({ ...alarm, repeat })}
-      />
+      <Text className="font-poppins text-[14px] text-muted">
+        Alert me {distance(alarm.radius)} before my stop.
+      </Text>
+      <View className="rounded-panel border border-divider bg-surface px-4 py-1">
+        <Toggle
+          icon={Vibrate}
+          title="Vibration"
+          value={alarm.vibration}
+          onChange={vibration => onChange({ ...alarm, vibration })}
+        />
+        <View className="border-t-hairline border-divider" />
+        <Toggle
+          icon={Repeat}
+          title="Repeat alarm"
+          value={alarm.repeat}
+          onChange={repeat => onChange({ ...alarm, repeat })}
+        />
+      </View>
     </View>
   );
 }

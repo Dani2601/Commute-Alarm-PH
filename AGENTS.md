@@ -6,10 +6,17 @@ ParaPo is an offline-first commute alarm for Filipino passengers on Android and 
 
 ### Before making changes
 
-1. Identify the requested outcome. For a review or explanation, answer the question. For a change, inspect the relevant files and `git status --short` before editing. Preserve unrelated work, including untracked files.
+1. Identify the requested outcome. For a review or explanation, answer the question without changing branches. For a change, follow the branch workflow below before editing. Preserve unrelated work, including untracked files.
 2. Check [README.md](README.md) for setup and current behavior. Consult [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for sequencing and [TASKS.md](TASKS.md) for unfinished modules. Verify the current implementation in source.
 3. Keep changes focused on the request. The roadmap is context, not an instruction to implement every phase. If a small detail is unspecified, follow the existing pattern and state any consequential assumption. Ask when ambiguity changes the requested outcome or risks data loss.
 4. Follow existing patterns in nearby components, tests and configuration. Check callers before changing shared code.
+
+### Branch workflow
+
+- Run `git status --short --branch` and inspect the relevant files before editing code, tests, configuration or documentation.
+- Keep `main` as the integration branch. Unless the user explicitly requests otherwise, never edit or commit directly on `main`. Create and switch to a task branch first with `git switch -c feature/<short-description>`. Use `fix/` for bugs or `enhancement/` for refinements.
+- Reuse the current branch if it already belongs to the task. If the branch is unrelated or the base is unclear, establish the intended base before switching. Do not discard, stash or mix unrelated work into a new task.
+- Verify the active branch with `git branch --show-current` before the first edit. If switching fails, resolve the problem before editing. Bring changes into `main` through a pull request.
 
 ### After implementing a change
 

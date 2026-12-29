@@ -82,7 +82,11 @@ export function Root() {
         <Stack.Screen name="Main" component={Main} />
         <Stack.Screen name="Search" component={Search} />
         <Stack.Screen name="Configure" component={Configure} />
-        <Stack.Screen name="Trip" component={Trip} />
+        <Stack.Screen
+          name="Trip"
+          component={Trip}
+          options={{ statusBarStyle: 'light' }}
+        />
         <Stack.Screen name="Arrival" component={Arrival} />
       </Stack.Navigator>
     </NavigationContainer>

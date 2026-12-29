@@ -60,42 +60,33 @@ export function Home() {
           </Text>
         </View>
       </View>
-      <View className="min-h-44 aspect-[2.06] overflow-hidden rounded-[20px] bg-skyPanel">
-        <View className="absolute inset-0">
-          <Jeepney />
-        </View>
-        <View className="px-[18px] pt-[18px] pb-[98px]">
-          <Text className="font-poppins-bold text-[24px] text-skyTitle">
-            Saan ang biyahe?
-          </Text>
-          <Text className="font-poppins text-[14px] text-skySubtitle">
-            Never miss your stop.
-          </Text>
-        </View>
-      </View>
+      <Jeepney />
       <Button
         icon={AlarmClock}
-        title="Set Commute Alarm"
+        title="Set commute alarm"
         onPress={() => nav.navigate('Search')}
       />
       <View className="gap-2.5">
-        <Text className="font-poppins-semi text-[18px] text-ink">
+        <Text className="font-poppins-bold text-[18px] text-ink">
           Quick destinations
         </Text>
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-2">
           {shortcuts.map(({ title, icon: Icon, color, bg, place }) => (
             <Pressable
               key={title}
               accessibilityRole="button"
               accessibilityLabel={title + ', ' + place.name}
               onPress={() => nav.navigate('Configure', place)}
-              className="flex-1 items-center gap-2 rounded-control bg-surface py-3 active:opacity-70"
+              className="flex-1 items-center gap-0.5 rounded-control bg-surface py-2.5 active:opacity-70"
             >
               <View className={iconBox + ' ' + bg}>
                 <Icon size={22} color={color} />
               </View>
-              <Text className="font-poppins-medium text-[14px] text-ink">
+              <Text className="font-poppins-semi text-[15px] text-ink">
                 {title}
+              </Text>
+              <Text className="font-poppins text-center text-[12px] text-muted">
+                {title === 'Work' ? 'BGC' : place.name}
               </Text>
             </Pressable>
           ))}
@@ -103,7 +94,7 @@ export function Home() {
       </View>
       <View className="gap-2.5">
         <View className="flex-row items-center justify-between gap-2">
-          <Text className="font-poppins-semi text-[18px] text-ink">
+          <Text className="font-poppins-bold text-[18px] text-ink">
             Recent trips
           </Text>
           <Pressable

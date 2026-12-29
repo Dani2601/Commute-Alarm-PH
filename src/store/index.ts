@@ -20,7 +20,7 @@ const preview = createSlice({
     defaults,
     dark: false,
     saved: [places[4], places[5], places[2]],
-    history: places.slice(0, 3),
+    history: [places[1], places[0], places[2]],
   },
   reducers: {
     updateDefaults(state, action: PayloadAction<Alarm>) {
