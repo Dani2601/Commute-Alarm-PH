@@ -1,7 +1,8 @@
 import React from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { ChevronRight, Info, Moon, ShieldCheck } from 'lucide-react-native';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch, usePreview } from '../../store';
+import { saveSettings } from '../../store/persistence';
 import {
   BrandHeader,
   Page,
@@ -9,7 +10,7 @@ import {
   heading,
   pageTitle,
 } from '../../components/ui';
-import { usePreview, toggleDark, updateDefaults } from '../../store';
+
 import { useColors } from '../../theme';
 import { Preferences } from '../commute-alarm/Preferences';
 
@@ -22,11 +23,11 @@ const topics = [
   {
     title: 'Privacy',
     icon: ShieldCheck,
-    body: 'This offline demo uses sample places. It does not access your location. Searches, saved places, trips and settings reset on reload.',
+    body: 'This offline demo uses sample places. It does not access your location. Your saved places, settings and preview trips are stored on this device. Recent searches reset on reload.',
   },
 ];
 export function Settings() {
-  const dispatch = useDispatch(),
+  const dispatch = useAppDispatch(),
     c = useColors(),
     dark = usePreview(s => s.dark),
     alarm = usePreview(s => s.defaults);
@@ -40,14 +41,14 @@ export function Settings() {
           icon={Moon}
           title="Dark mode"
           value={dark}
-          onChange={() => dispatch(toggleDark())}
+          onChange={value => dispatch(saveSettings({ dark: value }))}
         />
       </View>
       <Text className={heading}>Alarm defaults</Text>
       <Preferences
         grouped
         alarm={alarm}
-        onChange={a => dispatch(updateDefaults(a))}
+        onChange={a => dispatch(saveSettings(a))}
       />
       <Text className={heading}>About</Text>
       <View className="rounded-panel bg-surface px-4">
@@ -70,7 +71,7 @@ export function Settings() {
         ))}
       </View>
       <Text className="text-center font-poppins text-[13px] text-muted">
-        Demo settings reset when you reload.
+        Settings are saved on this device.
       </Text>
     </Page>
   );

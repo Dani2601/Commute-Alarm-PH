@@ -1,6 +1,6 @@
 # SQLite foundation
 
-ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Recent searches, trips, bookmarks and preferences stay in Redux for the session.
+ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and preview trip outcomes persist across launches. Search recents and active previews are session-only. Home, Work and School remain fixed shortcuts independent of bookmarks.
 
 ## Destination search
 
@@ -25,10 +25,12 @@ The following links identify the reference points used for the eight sample land
 
 After pulling this branch, run `npm ci`, run `cd ios && pod install && cd ..` for iOS, and rebuild the native app. A JavaScript refresh alone cannot add OP-SQLite to an older build.
 
-- `index.js` warms up the service without blocking the demo. Await `getDatabase()` from `src/database` before using repositories. Concurrent callers share initialization. A failure closes the connection, leaves the demo available and allows the next call to retry.
+- `StorageGate` waits for settings, bookmarks and trip history before mounting navigation. A failed read offers retry without replacing existing data. Concurrent calls to `getDatabase()` share initialization.
+- `src/store/persistence.ts` queues changes per store and updates Redux after SQLite succeeds. Settings changes merge with the last successful values. Failures show an alert and leave the previous values in place. A failed trip save stays on the current screen for retry.
+- **End preview** records a cancellation and **I'm Here** records a completion. Each retains the starting alarm even after a closer reminder. Back navigation leaves the preview without a history entry. **Clear trip history** removes all records after confirmation, regardless of the active filter.
 - The file lives in the Android app database directory or the iOS app Library directory. No external storage permissions are required. There is no application-level encryption. Do not store raw GPS traces.
 - The database contains `destinations`, `saved_places`, `settings` and `trip_history`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
-- Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add` through the service. Keep SQL out of screens and Redux reducers.
+- Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add/clear` through the service. Keep SQL out of screens and Redux reducers.
 
 ## Migrations
 

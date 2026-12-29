@@ -41,7 +41,10 @@ export function Home() {
             </Text>
           </Pressable>
         </View>
-        <Places items={history.slice(0, 3).map(t => t.place)} />
+        <Places
+          empty="Your preview trips will appear here."
+          items={history.slice(0, 3).map(t => t.place)}
+        />
       </View>
     </Page>
   );

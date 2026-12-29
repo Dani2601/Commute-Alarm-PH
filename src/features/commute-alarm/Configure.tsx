@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Pressable, Text, View } from 'react-native';
 import { Bookmark, Play } from 'lucide-react-native';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch, usePreview } from '../../store';
+import { setBookmark } from '../../store/persistence';
 import { Page, Button } from '../../components/ui';
 import { PreviewMap } from '../../components/PreviewMap';
 import { Routes } from '../../navigation/types';
-import { toggleSaved, usePreview } from '../../store';
+
 import { useColors } from '../../theme';
 import { Preferences } from './Preferences';
 
@@ -16,7 +17,7 @@ export function Configure({
   },
   navigation,
 }: NativeStackScreenProps<Routes, 'Configure'>) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const c = useColors();
   const defaults = usePreview(s => s.defaults);
   const [alarm, setAlarm] = useState(previous ?? defaults);
@@ -37,7 +38,7 @@ export function Configure({
           accessibilityRole="button"
           accessibilityState={{ selected: saved }}
           accessibilityLabel={saved ? 'Remove from saved' : 'Save place'}
-          onPress={() => dispatch(toggleSaved(place))}
+          onPress={() => dispatch(setBookmark(place, !saved))}
           className="h-11 w-11 items-center justify-center active:opacity-60"
         >
           <Bookmark
@@ -47,7 +48,10 @@ export function Configure({
           />
         </Pressable>
       </View>
-      <Preferences alarm={alarm} onChange={setAlarm} />
+      <Preferences
+        alarm={alarm}
+        onChange={patch => setAlarm(current => ({ ...current, ...patch }))}
+      />
       <View className="grow justify-end gap-5 pb-2">
         <Text className="text-center font-poppins text-[13px] text-muted">
           Preview only. No real alarm will sound.

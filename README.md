@@ -4,7 +4,7 @@ Never miss your stop.
 
 React Native CLI · Android and iOS · TypeScript · NativeWind
 
-The [SQLite foundation](docs/guides/database.md) initializes eight sample Philippine destinations and default settings on the device. Destination search reads SQLite offline. Recent searches, bookmarks, preferences and trip history remain in Redux for the session. It does not read location, schedule alarms, play sounds, vibrate, download maps or write trip data to disk.
+The [SQLite foundation](docs/guides/database.md) initializes eight sample Philippine destinations and default settings on the device. Destination search reads SQLite offline. Bookmarks, theme, alarm defaults and preview history persist in SQLite on this device. Recent searches reset on reload. ParaPo does not read location, schedule alarms, play sounds, vibrate or download maps.
 
 [Home (iOS)](docs/home-ios.png) · [Alarm setup (Android)](docs/alarm-android.png) · [Trip preview (Android)](docs/trip-android.png) · [Arrival preview (Android)](docs/arrival-android.png)
 
@@ -12,7 +12,7 @@ The [SQLite foundation](docs/guides/database.md) initializes eight sample Philip
 
 Select **Set commute alarm**, search for Makati, choose Ayala MRT Station and pick a radius. Use **Preview trip** and **Preview arrival** to explore the arrival actions. **I'm Here** records a completed trip. **End preview** records a cancellation. Filter Trip History by status or use **Repeat trip** to reopen the original alarm settings. **Remind Me Closer** halves the preview radius down to 50 m.
 
-Try **mAkAt** for Makati City or **Cubao** for Araneta City. Search matches part of a landmark, city or area after a 250 ms pause. **Pick on map** shows the local catalog as illustrative pins. Selecting a destination from search adds it to recent searches. **Clear** resets that list. Home, Work and School open fixed examples independent of saved bookmarks. Use the bookmark on the alarm screen to save or remove a place. The illustrated maps are simulated. Trip preview uses a dark background in both themes. Use Settings to change the theme and default alarm controls. Reload to reset the demo.
+Try **mAkAt** for Makati City or **Cubao** for Araneta City. Search matches part of a landmark, city or area after a 250 ms pause. **Pick on map** shows the local catalog as illustrative pins. Selecting a destination from search adds it to recent searches. **Clear** resets that list. Home, Work and School open fixed examples independent of saved bookmarks. Use the bookmark on the alarm screen to save or remove a place. The illustrated maps are simulated. Trip preview uses a dark background in both themes. Use Settings to change the theme and default alarm controls. Restart to verify your changes. **Clear trip history** asks for confirmation and removes all completed and cancelled previews while keeping bookmarks and settings.
 
 ## Local development
 
@@ -44,7 +44,7 @@ After pulling the NativeWind migration, run `npm ci`, update iOS pods and rebuil
 - `src/theme` contains type and color tokens.
 - `src/commute.ts` defines sample destinations and shared commute types.
 - `src/database` handles SQLite initialization, migrations and repositories.
-- `src/store` holds session state.
+- `src/store` restores local data, coordinates writes and holds session state.
 - `android/app/src/main/assets/fonts` contains Poppins files shared with the iOS Xcode target. See Poppins-LICENSE.txt.
 
 See [the roadmap](DEVELOPMENT_PLAN.md) and [remaining modules](TASKS.md) for later implementation.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
@@ -10,6 +10,7 @@ import { Root } from '../src/navigation/Root';
 import App from '../App';
 import { Settings } from '../src/features/settings/Settings';
 import { Search } from '../src/features/destinations/Search';
+import { saveSettings } from '../src/store/persistence';
 import { makeStore, places } from '../src/store';
 import { getDatabase } from '../src/database';
 import type { Connection } from '../src/database/migrations';
@@ -29,6 +30,7 @@ beforeEach(() => {
   jest.mocked(getDatabase).mockImplementation(service);
 });
 afterEach(() => {
+  jest.restoreAllMocks();
   sqlite.close();
   jest.useRealTimers();
 });
@@ -213,6 +215,9 @@ test('offline list shows loading and retries a failed read', async () => {
 });
 
 test('removing all bookmarks leaves shortcuts and a way to find places', async () => {
+  const db = await getDatabase();
+  await db.savedPlaces.save(places[1].id);
+  await db.savedPlaces.save(places[0].id);
   await renderPreview();
   await fireEvent.press(screen.getByText('Saved Places'));
   for (const name of ['Ayala MRT Station', 'SM Mall of Asia']) {
@@ -289,4 +294,175 @@ test('a catalog result reaches alarm setup and history with its ID and coordinat
   await press('Preview trip');
   await press('End preview');
   expect(store.getState().history[0].place).toEqual(place);
+});
+
+test('restores bookmarks, defaults and original trip settings after a fresh mount', async () => {
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Settings'));
+  await press('1 km');
+  await fireEvent(screen.getByLabelText('Dark mode'), 'valueChange', true);
+  await fireEvent(screen.getByLabelText('Vibration'), 'valueChange', false);
+  await fireEvent(screen.getByLabelText('Repeat alarm'), 'valueChange', true);
+  await fireEvent.press(screen.getByText('Home'));
+  await press('School, UP Diliman');
+  await press('Save place');
+  await press('300 m');
+  await press('Preview trip');
+  await press('Preview arrival');
+  await press('Remind Me Closer');
+  await press('Preview arrival');
+  await press("I'm Here");
+  await press('Work, Bonifacio High Street');
+  await press('Preview trip');
+  await press('End preview');
+  await screen.unmount();
+  await renderPreview();
+  expect(screen.getByText('Bonifacio High Street')).toBeVisible();
+  await fireEvent.press(screen.getByText('Settings'));
+  expect(screen.getByLabelText('Dark mode')).toHaveProp('value', true);
+  expect(screen.getByLabelText('Vibration')).toHaveProp('value', false);
+  expect(screen.getByLabelText('Repeat alarm')).toHaveProp('value', true);
+  expect(
+    screen.getByRole('button', { name: '1 km', selected: true }),
+  ).toBeVisible();
+  await fireEvent.press(screen.getByText('Trip History'));
+  await press('Cancelled');
+  expect(screen.getByText('Bonifacio High Street')).toBeVisible();
+  await press('Completed');
+  await press('Repeat trip to UP Diliman');
+  expect(
+    screen.getByRole('button', { name: '300 m', selected: true }),
+  ).toBeVisible();
+  await press('Remove from saved');
+  await screen.unmount();
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Saved Places'));
+  expect(screen.getByText('No saved places yet')).toBeVisible();
+});
+
+test('rapid preference writes merge with the last committed settings', async () => {
+  const store = makeStore();
+  await Promise.all([
+    store.dispatch(saveSettings({ dark: true })),
+    store.dispatch(saveSettings({ radius: 2000 })),
+    store.dispatch(saveSettings({ repeat: true, vibration: false })),
+  ]);
+  expect(await (await getDatabase()).settings.read()).toEqual({
+    dark: true,
+    defaults: { radius: 2000, repeat: true, vibration: false },
+  });
+});
+
+test('a failed startup can retry without overwriting existing data', async () => {
+  const db = await getDatabase();
+  await db.savedPlaces.save(places[3].id);
+  jest
+    .spyOn(db.settings, 'read')
+    .mockRejectedValueOnce(new Error('unavailable'));
+  await renderPreview();
+  expect(screen.getByText('Couldn’t load your saved data')).toBeVisible();
+  await press('Try again');
+  await fireEvent.press(screen.getByText('Saved Places'));
+  expect(screen.getByText('Rizal Park')).toBeVisible();
+});
+
+test('failed writes leave controls unchanged and allow a trip retry', async () => {
+  const db = await getDatabase();
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest.spyOn(db.savedPlaces, 'save').mockRejectedValueOnce(new Error('full'));
+  jest.spyOn(db.settings, 'update').mockRejectedValueOnce(new Error('full'));
+  jest.spyOn(db.history, 'add').mockRejectedValueOnce(new Error('full'));
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Settings'));
+  await press('300 m');
+  expect(
+    screen.getByRole('button', { name: '500 m', selected: true }),
+  ).toBeVisible();
+  await fireEvent.press(screen.getByText('Home'));
+  await press('School, UP Diliman');
+  await press('Save place');
+  expect(screen.getByRole('button', { name: 'Save place' })).toBeVisible();
+  await press('Preview trip');
+  await press('End preview');
+  expect(screen.getByText('Trip preview')).toBeVisible();
+  expect(alert).toHaveBeenCalledTimes(3);
+  await press('End preview');
+  expect(await db.history.list()).toHaveLength(1);
+});
+
+test('clearing history requires confirmation and keeps bookmarks', async () => {
+  const db = await getDatabase();
+  await db.savedPlaces.save(places[3].id);
+  await db.history.add({
+    place: places[3],
+    alarm: makeStore().getState().defaults,
+    status: 'Completed',
+    endedAt: 10,
+  });
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  await press('View all');
+  await press('Clear trip history');
+  expect(await db.history.list()).toHaveLength(1);
+  await act(async () => {
+    await alert.mock.calls[0][2]
+      ?.find(b => b.text === 'Clear history')
+      ?.onPress?.();
+  });
+  expect(
+    screen.getByText('Your preview trips will appear here.'),
+  ).toBeVisible();
+  expect(await db.history.list()).toHaveLength(0);
+  expect(await db.savedPlaces.list()).toEqual([places[3]]);
+});
+
+test('a pending trip write blocks repeated completion and reminder actions', async () => {
+  const db = await getDatabase();
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const add = db.history.add;
+  const write = jest
+    .spyOn(db.history, 'add')
+    .mockImplementationOnce(async trip => {
+      await pending;
+      await add(trip);
+    });
+  await renderPreview();
+  await press('School, UP Diliman');
+  await press('Preview trip');
+  await press('Preview arrival');
+  const completing = press("I'm Here");
+  // Let the press event finish rendering while its database promise is pending.
+  await jest.advanceTimersByTimeAsync(0);
+  expect(screen.getByRole('button', { name: "I'm Here" })).toBeDisabled();
+  expect(
+    screen.getByRole('button', { name: 'Remind Me Closer' }),
+  ).toBeDisabled();
+  await act(async () => {
+    release();
+    await completing;
+  });
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(await db.history.list()).toHaveLength(1);
+});
+
+test('removal from the saved places menu survives a fresh store', async () => {
+  const db = await getDatabase();
+  await db.savedPlaces.save(places[1].id);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Saved Places'));
+  await press('Manage Ayala MRT Station');
+  await act(async () => {
+    await alert.mock.calls[0][2]
+      ?.find(b => b.text === 'Remove from saved')
+      ?.onPress?.();
+  });
+  expect(await db.savedPlaces.list()).toEqual([]);
+  await screen.unmount();
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Saved Places'));
+  expect(screen.getByText('No saved places yet')).toBeVisible();
 });

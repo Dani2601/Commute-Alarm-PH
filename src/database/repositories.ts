@@ -72,6 +72,9 @@ export function repositories(execute: Execute) {
       },
     },
     history: {
+      async clear() {
+        await execute('DELETE FROM trip_history');
+      },
       async add(trip: TripRecord) {
         await execute(
           `INSERT INTO trip_history (destination_id,radius,vibration,repeat_alarm,status,ended_at)
