@@ -20,6 +20,7 @@ import { History } from '../features/trip-history/History';
 import { Settings } from '../features/settings/Settings';
 import { Search } from '../features/destinations/Search';
 import { Configure } from '../features/commute-alarm/Configure';
+import { Live } from '../features/trip-monitoring/Live';
 import { Trip, Arrival } from '../features/trip-monitoring/Trip';
 import { font, useColors } from '../theme';
 import { usePreview } from '../store';
@@ -94,6 +95,7 @@ export function Root() {
             component={Trip}
             options={{ statusBarStyle: 'light' }}
           />
+          <Stack.Screen name="Live" component={Live} />
           <Stack.Screen name="Arrival" component={Arrival} />
         </Stack.Navigator>
       </NavigationContainer>

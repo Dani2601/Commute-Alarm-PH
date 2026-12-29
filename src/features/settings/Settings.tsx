@@ -18,12 +18,12 @@ const topics = [
   {
     title: 'How ParaPo works',
     icon: Info,
-    body: 'Choose a sample stop and radius. Preview a trip, then tap Preview arrival to try the alert. This demo does not track you, vibrate or sound an alarm.',
+    body: 'Choose a stop and radius. Start a live trip for a visual alert while ParaPo is open, or preview without GPS. There is no sound, vibration or background alert.',
   },
   {
     title: 'Privacy',
     icon: ShieldCheck,
-    body: 'This offline demo uses sample places. It does not access your location. Your saved places, settings and preview trips are stored on this device. Recent searches reset on reload.',
+    body: 'Live trips use precise location while the trip screen is open. Your route and GPS readings are never saved. Your saved places, settings and trips are stored on this device. Recent searches reset on reload.',
   },
 ];
 export function Settings() {

@@ -143,7 +143,7 @@ export function History() {
         <Text className="rounded-panel bg-surface p-4 text-center font-poppins text-muted">
           {history.length
             ? 'No ' + filter.toLowerCase() + ' trips yet.'
-            : 'Your preview trips will appear here.'}
+            : 'Your trips will appear here.'}
         </Text>
       )}
       {trips.map((trip, i) => {

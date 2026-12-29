@@ -11,12 +11,18 @@ export type Routes = {
   Main: NavigatorScreenParams<Tabs> | undefined;
   Search: undefined;
   Configure: { place: Place; alarm?: Alarm };
+  Live: { place: Place; alarm: Alarm; originalAlarm?: Alarm };
   Trip: {
     place: Place;
     alarm: Alarm;
     originalAlarm?: Alarm;
     remaining?: number;
   };
-  Arrival: { place: Place; alarm: Alarm; originalAlarm?: Alarm };
+  Arrival: {
+    live?: boolean;
+    place: Place;
+    alarm: Alarm;
+    originalAlarm?: Alarm;
+  };
 };
 export const useNav = () => useNavigation<NativeStackNavigationProp<Routes>>();

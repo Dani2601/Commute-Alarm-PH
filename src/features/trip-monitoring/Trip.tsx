@@ -1,34 +1,13 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Bell, CircleCheck, Square, Pause, Play } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAppDispatch, type TripRecord } from '../../store';
-import { recordTrip } from '../../store/persistence';
-import { Routes, useNav } from '../../navigation/types';
+import { useFinishTrip } from './useFinishTrip';
+import { Routes } from '../../navigation/types';
 import { Page, Button, DemoBadge } from '../../components/ui';
 import { PreviewMap } from '../../components/PreviewMap';
 import { dark } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
-
-function useFinishTrip() {
-  const dispatch = useAppDispatch();
-  const navigation = useNav();
-  const pending = useRef(false);
-  const [saving, setSaving] = useState(false);
-  async function finish(trip: Omit<TripRecord, 'endedAt'>) {
-    if (pending.current) return;
-    pending.current = true;
-    setSaving(true);
-    const saved = await dispatch(recordTrip({ ...trip, endedAt: Date.now() }));
-    if (saved) {
-      if (navigation.isFocused()) navigation.popToTop();
-    } else {
-      pending.current = false;
-      setSaving(false);
-    }
-  }
-  return { finish, saving };
-}
 
 export function Trip({
   route,
@@ -114,11 +93,16 @@ export function Arrival({
   route,
   navigation,
 }: NativeStackScreenProps<Routes, 'Arrival'>) {
-  const { place, alarm, originalAlarm = alarm } = route.params;
+  const { place, alarm, originalAlarm = alarm, live = false } = route.params;
   const { finish, saving } = useFinishTrip();
   const next = Math.max(50, Math.floor(alarm.radius / 2));
   return (
-    <Page title="Arrival preview" back arrival badge={<DemoBadge compact />}>
+    <Page
+      title={live ? 'Within range' : 'Arrival preview'}
+      back
+      arrival
+      badge={live ? undefined : <DemoBadge compact />}
+    >
       <PreviewMap radius={alarm.radius} arrival />
       <View className="items-center gap-1">
         <Text className="text-center font-poppins-bold text-[48px] leading-[58px] text-ink">
@@ -150,12 +134,18 @@ export function Arrival({
             icon={Bell}
             secondary
             onPress={() =>
-              navigation.replace('Trip', {
-                place,
-                originalAlarm,
-                remaining: alarm.radius,
-                alarm: { ...alarm, radius: next },
-              })
+              live
+                ? navigation.replace('Live', {
+                    place,
+                    originalAlarm,
+                    alarm: { ...alarm, radius: next },
+                  })
+                : navigation.replace('Trip', {
+                    place,
+                    originalAlarm,
+                    remaining: alarm.radius,
+                    alarm: { ...alarm, radius: next },
+                  })
             }
           />
           <Text className="text-center font-poppins-medium text-[14px] text-muted">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, AppState, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
@@ -15,6 +15,14 @@ import { makeStore, places } from '../src/store';
 import { getDatabase } from '../src/database';
 import type { Connection } from '../src/database/migrations';
 import { createDatabaseService } from '../src/database/service';
+
+import { locationWatch, openLocationSettings } from '../src/location/native';
+import type { LocationEvent } from '../src/location/monitor';
+
+jest.mock('../src/location/native', () => ({
+  locationWatch: jest.fn(),
+  openLocationSettings: jest.fn(),
+}));
 
 jest.mock('../src/database', () => ({ getDatabase: jest.fn() }));
 
@@ -409,9 +417,7 @@ test('clearing history requires confirmation and keeps bookmarks', async () => {
       ?.find(b => b.text === 'Clear history')
       ?.onPress?.();
   });
-  expect(
-    screen.getByText('Your preview trips will appear here.'),
-  ).toBeVisible();
+  expect(screen.getByText('Your trips will appear here.')).toBeVisible();
   expect(await db.history.list()).toHaveLength(0);
   expect(await db.savedPlaces.list()).toEqual([places[3]]);
 });
@@ -465,4 +471,109 @@ test('removal from the saved places menu survives a fresh store', async () => {
   await renderPreview();
   await fireEvent.press(screen.getByText('Saved Places'));
   expect(screen.getByText('No saved places yet')).toBeVisible();
+});
+
+test('location is opt-in and previews never start a watch', async () => {
+  jest.mocked(locationWatch).mockClear();
+  await renderPreview();
+  await press('School, UP Diliman');
+  await press('Start live trip');
+  expect(screen.getByText('Use your location?')).toBeVisible();
+  await press('Cancel');
+  await press('Preview trip');
+  expect(locationWatch).not.toHaveBeenCalled();
+});
+
+async function startLive() {
+  let send!: (event: LocationEvent) => void;
+  const stop = jest.fn();
+  jest.mocked(locationWatch).mockImplementation(() => receive => {
+    send = receive;
+    return stop;
+  });
+  await renderPreview();
+  await press('School, UP Diliman');
+  await press('Start live trip');
+  await press('Continue');
+  expect(locationWatch).toHaveBeenLastCalledWith(true);
+  return {
+    stop,
+    emit: (event: LocationEvent) =>
+      act(async () => {
+        send(event);
+      }),
+  };
+}
+
+test('live trip retries permission, pauses, arrives and keeps the original radius', async () => {
+  const { stop, emit } = await startLive();
+  jest.mocked(openLocationSettings).mockResolvedValue(undefined);
+  await emit({ status: 'disabled' });
+  await press('Open settings');
+  expect(openLocationSettings).toHaveBeenCalledWith(true);
+  await press('Retry');
+  expect(stop).toHaveBeenCalled();
+  await emit({ status: 'denied' });
+  await press('Open settings');
+  expect(openLocationSettings).toHaveBeenCalledWith(false);
+  await press('Retry');
+  const fix = {
+    ...places[2],
+    status: 'fix' as const,
+    timestamp: Date.now(),
+    accuracy: 10,
+  };
+  await emit({ ...fix, latitude: fix.latitude + 0.012 });
+  expect(screen.getByText('1.3 km')).toBeVisible();
+  await press('Pause');
+  await emit({ ...fix, timestamp: Date.now() + 1 });
+  expect(screen.getByText('Trip paused')).toBeVisible();
+  await press('Resume');
+  expect(locationWatch).toHaveBeenLastCalledWith(false);
+  await emit({ ...fix, accuracy: 150, timestamp: Date.now() });
+  expect(screen.getByText(/Weak GPS/)).toBeVisible();
+  await emit({ ...fix, timestamp: Date.now() + 1 });
+  expect(screen.getByText('Within range')).toBeVisible();
+  await press('Remind Me Closer');
+  expect(screen.getByText('Alert within 250 m')).toBeVisible();
+  await emit({ ...fix, timestamp: Date.now() });
+  await press("I'm Here");
+  expect(await (await getDatabase()).history.list()).toMatchObject([
+    { status: 'Completed', alarm: { radius: 500 } },
+  ]);
+});
+
+test('ending a live trip stops listening and records cancellation', async () => {
+  const { stop } = await startLive();
+  await press('End trip');
+  expect(stop).toHaveBeenCalled();
+  expect(await (await getDatabase()).history.list()).toMatchObject([
+    { status: 'Cancelled' },
+  ]);
+});
+
+test('backgrounding releases GPS and foregrounding rechecks without a new prompt', async () => {
+  const events = jest.spyOn(AppState, 'addEventListener');
+  const { stop, emit } = await startLive();
+  const change = events.mock.calls
+    .filter(([event]) => event === 'change')
+    .at(-1)?.[1];
+  expect(change).toBeDefined();
+  await act(async () => {
+    change?.('background');
+  });
+  expect(stop).toHaveBeenCalledTimes(1);
+  await emit({
+    ...places[2],
+    status: 'fix',
+    timestamp: Date.now(),
+    accuracy: 5,
+  });
+  expect(screen.queryByText('Within range')).toBeNull();
+  await act(async () => {
+    change?.('active');
+  });
+  expect(locationWatch).toHaveBeenLastCalledWith(false);
+  await emit({ status: 'approximate' });
+  expect(screen.getByText(/Enable precise location/)).toBeVisible();
 });
