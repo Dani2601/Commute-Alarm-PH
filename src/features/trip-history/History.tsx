@@ -1,16 +1,153 @@
-import { Text } from 'react-native';
-import React from 'react';
-import { Page, Places } from '../../components/ui';
-import { usePreview } from '../../store';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { MapPin, Clock, Target, Repeat, Check, X } from 'lucide-react-native';
+import {
+  BrandHeader,
+  Page,
+  heading,
+  pageTitle,
+  iconBox,
+} from '../../components/ui';
+import { useNav } from '../../navigation/types';
+import { TripRecord, usePreview } from '../../store';
+import { useColors } from '../../theme';
+import { distance } from '../commute-alarm/Preferences';
+
+const filters = ['All', 'Completed', 'Cancelled'] as const;
+function dayLabel(time: number) {
+  const date = new Date(time).toDateString();
+  const today = new Date();
+  if (date === today.toDateString()) return 'Today';
+  today.setDate(today.getDate() - 1);
+  return date === today.toDateString() ? 'Yesterday' : date;
+}
+
+function TripCard({ trip }: { trip: TripRecord }) {
+  const { place, alarm, status, endedAt } = trip;
+  const nav = useNav(),
+    c = useColors();
+  const dark = usePreview(s => s.dark);
+  const done = status === 'Completed',
+    Status = done ? Check : X;
+  return (
+    <View className="rounded-panel bg-surface px-4 pt-3">
+      <View className="flex-row gap-3">
+        <View className={iconBox + ' bg-tint'}>
+          <MapPin size={22} color={c.accent} />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="font-poppins-bold text-[16px] text-ink">
+            {place.name}
+          </Text>
+          <Text className="font-poppins text-[14px] text-muted">
+            {place.area}
+          </Text>
+          <View className="my-2 flex-row flex-wrap items-center gap-3">
+            <View className="flex-row items-center gap-1">
+              <Clock size={16} color={c.muted} />
+              <Text className="font-poppins-medium text-[13px] text-muted">
+                {new Date(endedAt).toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  hour12: true,
+                })}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-1 border-l border-divider pl-3">
+              <Target size={16} color={c.muted} />
+              <Text className="font-poppins-medium text-[13px] text-muted">
+                {distance(alarm.radius)}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+      <View className="flex-row flex-wrap items-center justify-around border-t-hairline border-divider">
+        <View className="flex-row items-center gap-2">
+          <View
+            className={
+              done
+                ? 'rounded-full bg-green-200 p-1'
+                : 'rounded-full bg-divider p-1'
+            }
+          >
+            <Status
+              size={13}
+              strokeWidth={3}
+              color={done ? '#166534' : c.muted}
+            />
+          </View>
+          <Text
+            className={
+              'font-poppins-semi text-[14px] ' +
+              (done
+                ? dark
+                  ? 'text-green-300'
+                  : 'text-green-700'
+                : 'text-muted')
+            }
+          >
+            {status}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Repeat trip to ' + place.name}
+          className="min-h-11 flex-row items-center gap-2 active:opacity-60"
+          onPress={() => nav.navigate('Configure', { place, alarm })}
+        >
+          <Repeat size={19} color={c.accent} />
+          <Text className="font-poppins-semi text-[14px] text-accent">
+            Repeat trip
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 export function History() {
   const history = usePreview(s => s.history);
+  const [filter, setFilter] = useState<(typeof filters)[number]>('All');
+  const trips = history.filter(t => filter === 'All' || filter === t.status);
   return (
-    <Page title="Trip History">
-      <Text className="font-poppins text-[15px] text-muted">
-        Select a sample trip to preview it again.
-      </Text>
-      <Places items={history} />
+    <Page>
+      <BrandHeader compact />
+      <Text className={pageTitle}>Trip History</Text>
+      <View className="flex-row rounded-xl bg-surface">
+        {filters.map(label => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            accessibilityState={{ selected: filter === label }}
+            onPress={() => setFilter(label)}
+            className={
+              'min-h-11 flex-1 items-center justify-center rounded-xl ' +
+              (filter === label ? 'bg-primary' : '')
+            }
+          >
+            <Text
+              className={
+                'text-center font-poppins-semi text-[13px] ' +
+                (filter === label ? 'text-white' : 'text-muted')
+              }
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {trips.map((trip, i) => {
+        const day = dayLabel(trip.endedAt);
+        return (
+          <React.Fragment key={trip.endedAt + '-' + i}>
+            {(!i || dayLabel(trips[i - 1].endedAt) !== day) && (
+              <Text className={heading}>{day}</Text>
+            )}
+            <TripCard trip={trip} />
+          </React.Fragment>
+        );
+      })}
     </Page>
   );
 }

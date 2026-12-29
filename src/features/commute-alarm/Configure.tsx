@@ -11,12 +11,15 @@ import { useColors } from '../../theme';
 import { Preferences } from './Preferences';
 
 export function Configure({
-  route: { params: place },
+  route: {
+    params: { place, alarm: previous },
+  },
   navigation,
 }: NativeStackScreenProps<Routes, 'Configure'>) {
   const dispatch = useDispatch();
   const c = useColors();
-  const [alarm, setAlarm] = useState(usePreview(s => s.defaults));
+  const defaults = usePreview(s => s.defaults);
+  const [alarm, setAlarm] = useState(previous ?? defaults);
   const saved = usePreview(s => s.saved.some(p => p.name === place.name));
   return (
     <Page title="Commute alarm" back>

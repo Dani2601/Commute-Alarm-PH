@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
+  WifiOff,
   ChevronRight,
   MapPin,
   LucideIcon,
@@ -20,16 +21,49 @@ import { useNav } from '../navigation/types';
 export const iconBox =
   'h-[42px] w-[42px] items-center justify-center rounded-[14px]';
 
+export function DemoBadge({ compact = false }: { compact?: boolean }) {
+  const c = useColors();
+  return (
+    <View className="flex-row items-center gap-1.5 rounded-[20px] border border-divider bg-surface px-3 py-[7px]">
+      <WifiOff size={15} color={c.muted} />
+      <Text className="font-poppins-medium text-[12px] text-muted">
+        {compact ? 'Demo' : 'Offline demo'}
+      </Text>
+    </View>
+  );
+}
+export function BrandHeader({ compact = false }: { compact?: boolean }) {
+  const c = useColors();
+  return (
+    <View className="flex-row items-center justify-between gap-2">
+      <View className="flex-row items-center gap-[5px]">
+        <MapPin size={29} color={c.accent} strokeWidth={2.7} />
+        <Text className="font-poppins-bold text-[26px] text-ink">
+          Para
+          <Text className="font-poppins-bold text-[26px] text-accent">Po</Text>
+        </Text>
+      </View>
+      <DemoBadge compact={compact} />
+    </View>
+  );
+}
+export const heading = 'font-poppins-bold text-[19px] text-ink';
+export const pageTitle = 'font-poppins-bold text-[28px] text-ink';
+
 export function Page({
   children,
   title,
   back = false,
   tripPreview = false,
+  badge,
+  arrival = false,
 }: {
   children: ReactNode;
   title?: string;
   back?: boolean;
   tripPreview?: boolean;
+  badge?: ReactNode;
+  arrival?: boolean;
 }) {
   const c = useColors(),
     nav = useNav(),
@@ -40,7 +74,7 @@ export function Page({
         edges={
           back ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']
         }
-        className="flex-1 bg-canvas"
+        className={arrival ? 'flex-1 bg-surface' : 'flex-1 bg-canvas'}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -62,6 +96,7 @@ export function Page({
               <Text className="flex-1 font-poppins-bold text-[22px] text-ink">
                 {title}
               </Text>
+              {badge}
               {tripPreview && (
                 <Text className="rounded-full bg-tint px-3 py-1 font-poppins-medium text-[13px] text-ink">
                   Demo
@@ -94,14 +129,14 @@ export function Button({
       onPress={onPress}
       className={
         'min-h-14 flex-row items-center justify-center gap-3 rounded-control px-3 active:opacity-75 ' +
-        (secondary ? 'bg-tint' : 'bg-primary')
+        (secondary ? 'border-2 border-accent bg-surface' : 'bg-primary')
       }
     >
-      {Icon && <Icon color={secondary ? c.accent : '#fff'} size={21} />}
+      {Icon && <Icon color={secondary ? c.ink : '#fff'} size={21} />}
       <Text
         className={
-          'font-poppins-semi text-[16px] ' +
-          (secondary ? 'text-accent' : 'text-white')
+          'shrink text-center font-poppins-semi text-[16px] ' +
+          (secondary ? 'text-ink' : 'text-white')
         }
       >
         {title}
@@ -112,9 +147,15 @@ export function Button({
 
 export function Places({
   items,
+  icon: Icon = MapPin,
+  onSelect,
+  renderAction,
   empty = 'No destinations yet.',
 }: {
   items: Place[];
+  icon?: LucideIcon;
+  onSelect?: (place: Place) => void;
+  renderAction?: (place: Place) => ReactNode;
   empty?: string;
 }) {
   const c = useColors(),
@@ -127,28 +168,35 @@ export function Places({
         </Text>
       )}
       {items.map((p, i) => (
-        <Pressable
-          accessibilityRole="button"
+        <View
           key={p.name + i}
-          onPress={() => nav.navigate('Configure', p)}
           className={
-            'min-h-[66px] flex-row items-center gap-3 px-4 py-[9px] active:opacity-60 ' +
+            'min-h-[66px] flex-row items-center px-4 ' +
             (i ? 'border-t-hairline border-divider' : '')
           }
         >
-          <View className={iconBox + ' bg-tint'}>
-            <MapPin size={21} color={c.accent} />
-          </View>
-          <View className="flex-1">
-            <Text className="font-poppins-semi text-[15px] text-ink">
-              {p.name}
-            </Text>
-            <Text className="font-poppins text-[13px] text-muted">
-              {p.area}
-            </Text>
-          </View>
-          <ChevronRight size={19} color={c.muted} />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            className="flex-1 flex-row items-center gap-3 py-[9px] active:opacity-60"
+            onPress={() =>
+              onSelect ? onSelect(p) : nav.navigate('Configure', { place: p })
+            }
+          >
+            <View className={iconBox + ' bg-tint'}>
+              <Icon size={21} color={c.accent} />
+            </View>
+            <View className="flex-1">
+              <Text className="font-poppins-semi text-[15px] text-ink">
+                {p.name}
+              </Text>
+              <Text className="font-poppins text-[13px] text-muted">
+                {p.area}
+              </Text>
+            </View>
+            {!renderAction && <ChevronRight size={19} color={c.muted} />}
+          </Pressable>
+          {renderAction?.(p)}
+        </View>
       ))}
     </View>
   );

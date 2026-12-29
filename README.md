@@ -6,13 +6,13 @@ React Native CLI · Android and iOS · TypeScript · NativeWind
 
 This is a UI prototype. It uses sample Philippine destinations and in-memory Redux state. It does not read location, schedule alarms, play sounds, vibrate, download maps or write trip data to disk.
 
-[Home (iOS)](docs/home-ios.png) · [Alarm setup (Android)](docs/alarm-android.png) · [Trip preview (Android)](docs/trip-android.png)
+[Home (iOS)](docs/home-ios.png) · [Alarm setup (Android)](docs/alarm-android.png) · [Trip preview (Android)](docs/trip-android.png) · [Arrival preview (Android)](docs/arrival-android.png)
 
 ## Try the flow
 
-Select **Set commute alarm**, search for Makati, choose Ayala MRT Station and pick a radius. Use **Preview trip** and **Preview arrival** to explore the arrival actions. **I'm Here** adds the destination to recent trips. **Remind Me Closer** halves the preview radius down to 50 m.
+Select **Set commute alarm**, search for Makati, choose Ayala MRT Station and pick a radius. Use **Preview trip** and **Preview arrival** to explore the arrival actions. **I'm Here** records a completed trip. **End preview** records a cancellation. Filter Trip History by status or use **Repeat trip** to reopen the original alarm settings. **Remind Me Closer** halves the preview radius down to 50 m.
 
-Home, Work and School open fixed examples. Use the bookmark on the alarm screen to save or remove a place. The illustrated maps are simulated. Trip preview uses a dark background in both themes. Use Settings to change the theme and default alarm controls. Reload to reset the demo.
+**Pick on map** opens a set of sample pins. Selecting a destination from search adds it to recent searches. **Clear** resets that list. Home, Work and School open fixed examples independent of saved bookmarks. Use the bookmark on the alarm screen to save or remove a place. The illustrated maps are simulated. Trip preview uses a dark background in both themes. Use Settings to change the theme and default alarm controls. Reload to reset the demo.
 
 ## Local development
 

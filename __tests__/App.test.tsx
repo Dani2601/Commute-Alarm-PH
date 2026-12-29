@@ -9,7 +9,8 @@ import { Page } from '../src/components/ui';
 import { Root } from '../src/navigation/Root';
 import App from '../App';
 import { Settings } from '../src/features/settings/Settings';
-import { makeStore } from '../src/store';
+import { Search } from '../src/features/destinations/Search';
+import { makeStore, places } from '../src/store';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -33,7 +34,7 @@ test('search handles no matches and filters by city regardless of case', async (
   await press('Set commute alarm');
   const search = screen.getByLabelText('Search destinations');
   await fireEvent.changeText(search, 'Atlantis');
-  expect(screen.getByText(/No sample places match/)).toBeVisible();
+  expect(screen.getByText('No matches found')).toBeVisible();
   await fireEvent.changeText(search, '  mAKati ');
   expect(screen.getByText('Ayala MRT Station')).toBeVisible();
   expect(screen.queryByText('Rizal Park')).toBeNull();
@@ -62,14 +63,19 @@ test('a paused trip cannot trigger arrival and a closer reminder halves the radi
   expect(screen.queryByText('Preview arrival')).toBeNull();
   await press('Resume');
   await press('Preview arrival');
+  expect(screen.getByText('Next reminder at 500 m')).toBeVisible();
   await press('Remind Me Closer');
   expect(screen.getByText('Alert within 500 m')).toBeVisible();
   await press('Preview arrival');
   await press("I'm Here");
   expect(screen.getByText('Recent trips')).toBeVisible();
   await press('View all');
-  expect(screen.getByText(/Select a sample trip/)).toBeVisible();
+  await press('Completed');
   expect(screen.getAllByText('Rizal Park')).toHaveLength(1);
+  await press('Repeat trip to Rizal Park');
+  expect(
+    screen.getByRole('button', { name: '1 km', selected: true }),
+  ).toBeVisible();
 });
 
 test('saved places can be added and removed from the alarm form', async () => {
@@ -90,7 +96,7 @@ test('saved places can be added and removed from the alarm form', async () => {
   expect(screen.queryByText('Rizal Park')).toBeNull();
 });
 
-test('new trips inherit settings and ending a preview leaves history unchanged', async () => {
+test('new trips inherit settings and ending a preview records a cancellation', async () => {
   await renderPreview();
   await fireEvent.press(screen.getByText('Settings'));
   await press('100 m');
@@ -104,7 +110,10 @@ test('new trips inherit settings and ending a preview leaves history unchanged',
   expect(screen.getByText('Alert within 100 m')).toBeVisible();
   await press('End preview');
   await fireEvent.press(screen.getByText('Trip History'));
-  expect(screen.getByText(/Select a sample trip/)).toBeVisible();
+  await press('Cancelled');
+  expect(screen.getByText('Bonifacio High Street')).toBeVisible();
+  expect(screen.queryByText('Ayala MRT Station')).toBeNull();
+  await press('Completed');
   expect(screen.queryByText('Bonifacio High Street')).toBeNull();
 });
 
@@ -143,4 +152,53 @@ test('app opens in demo mode and stops offering reminders at 50 m', async () => 
   await press('Preview arrival');
   expect(screen.queryByText('Remind Me Closer')).toBeNull();
   expect(screen.getByText("I'm Here")).toBeVisible();
+});
+
+test('search clears recent choices and remembers sample map selections', async () => {
+  await renderPreview();
+  await press('Set commute alarm');
+  await press('Clear');
+  expect(screen.queryByText('Recent searches')).toBeNull();
+  await press('Pick on map');
+  await fireEvent.press(screen.getByText('UP Diliman'));
+  await press('Go back');
+  await press('Back to list');
+  expect(screen.getByText('Recent searches')).toBeVisible();
+  await fireEvent.changeText(
+    screen.getByLabelText('Search destinations'),
+    'Atlantis',
+  );
+  await press('Clear search');
+  expect(screen.getByText('Popular destinations')).toBeVisible();
+});
+
+test('offline list shows loading and retries a failed read', async () => {
+  let rejectLoad!: () => void;
+  const pending = new Promise<typeof places>((_, reject) => {
+    rejectLoad = reject;
+  });
+  const load = jest.fn().mockReturnValueOnce(pending).mockResolvedValue(places);
+  await renderPreview(
+    <NavigationContainer>
+      <Search load={load} />
+    </NavigationContainer>,
+  );
+  expect(screen.getByText('Loading destinations…')).toBeVisible();
+  rejectLoad();
+  expect(await screen.findByText('Can’t load destinations')).toBeVisible();
+  await press('Try again');
+  expect(await screen.findByText('Popular destinations')).toBeVisible();
+});
+
+test('removing all bookmarks leaves shortcuts and a way to find places', async () => {
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Saved Places'));
+  for (const name of ['Ayala MRT Station', 'SM Mall of Asia']) {
+    await fireEvent.press(screen.getByText(name));
+    await press('Remove from saved');
+    await press('Go back');
+  }
+  expect(screen.getByText('No saved places yet')).toBeVisible();
+  await press('School, UP Diliman');
+  expect(screen.getByText('Commute alarm')).toBeVisible();
 });

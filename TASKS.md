@@ -12,6 +12,6 @@ Remaining work after the UI prototype
 - [ ] 08 Licensed offline map management and attribution
 - [ ] 09 Persistent saved places, editing and custom icons
 - [ ] 10 Native arrival notifications, deduplication and reminders
-- [ ] 11 Persistent history, deletion and repeat trips
+- [ ] 11 Persist trip history and repeat settings, add deletion
 - [ ] 12 Device readiness checks and recovery guidance
 - [ ] 13 Persistent preferences, English and Filipino, units, privacy and data management
