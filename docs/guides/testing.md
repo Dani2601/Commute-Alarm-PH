@@ -14,6 +14,10 @@ Run commands from the repository root with Node 22.13+ on the 22.x line and npm.
 
 Open `coverage/index.html` to inspect lines and branches. Use `coverage/lcov.info` or `coverage/coverage-summary.json` for tooling. These generated files are ignored by Git. Coverage measures execution of `App.tsx` and TypeScript sources under `src/`. It excludes native code and declaration files. There is no minimum coverage gate.
 
+## Database checks
+
+Run `npm test -- --watchman=false --runInBand __tests__/database.test.js` to test the [SQLite foundation](database.md) against temporary files with Node’s built-in SQLite engine. Node 22 may print an experimental API warning. These tests exercise real SQL and reopen files. They do not load the mobile driver. Rebuild the native apps after changing that driver.
+
 ## What to test
 
 - Use [preview.test.ts](../../__tests__/preview.test.ts) for session state, defaults and distance formatting. Give every stateful test its own store.

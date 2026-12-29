@@ -20,7 +20,7 @@ export function Configure({
   const c = useColors();
   const defaults = usePreview(s => s.defaults);
   const [alarm, setAlarm] = useState(previous ?? defaults);
-  const saved = usePreview(s => s.saved.some(p => p.name === place.name));
+  const saved = usePreview(s => s.saved.some(p => p.id === place.id));
   return (
     <Page title="Commute alarm" back>
       <PreviewMap radius={alarm.radius} />

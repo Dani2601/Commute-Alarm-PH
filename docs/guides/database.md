@@ -1,0 +1,47 @@
+# SQLite foundation
+
+ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. The demo screens continue to use Redux, so actions in the demo do not write trips, bookmarks or changes to settings. Search and persistence will be connected in separate phases.
+
+## Sample coordinates
+
+The following links identify the reference points used for the eight sample landmarks in `src/commute.ts`. These are approximate latitude and longitude values in decimal degrees, rounded to at most five decimal places. They represent landmarks, not verified entrances or boarding positions. Verify accuracy and source licensing before distributing a production catalog.
+
+- [SM Mall of Asia](https://en.wikipedia.org/wiki/SM_Mall_of_Asia)
+- [Ayala MRT Station](https://en.wikipedia.org/wiki/Ayala_station)
+- [UP Diliman](https://en.wikipedia.org/wiki/University_of_the_Philippines_Diliman)
+- [Rizal Park](https://en.wikipedia.org/wiki/Rizal_Park)
+- [Araneta City](https://en.wikipedia.org/wiki/Araneta_City)
+- [Bonifacio High Street](https://en.wikipedia.org/wiki/Bonifacio_High_Street)
+- [Katipunan Station](https://en.wikipedia.org/wiki/Katipunan_station)
+- [Manila Cathedral](https://en.wikipedia.org/wiki/Manila_Cathedral)
+
+## Access and lifecycle
+
+After pulling this branch, run `npm ci`, run `cd ios && pod install && cd ..` for iOS, and rebuild the native app. A JavaScript refresh alone cannot add OP-SQLite to an older build.
+
+- `index.js` warms up the service without blocking the demo. Await `getDatabase()` from `src/database` before using repositories. Concurrent callers share initialization. A failure closes the connection, leaves the demo available and allows the next call to retry.
+- The file lives in the Android app database directory or the iOS app Library directory. No external storage permissions are required. There is no application-level encryption. Do not store raw GPS traces.
+- The database contains `destinations`, `saved_places`, `settings` and `trip_history`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
+- Use `destinations.list()`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add` through the service. Keep SQL out of screens and Redux reducers.
+
+## Migrations
+
+Schema version 1 initializes the eight destinations, light mode, a 500 m radius, vibration on and repeat off. Bookmarks and history start empty. Foreign keys are enabled for each connection. All pending migrations and `PRAGMA user_version` changes run in one transaction.
+
+Append migrations in `src/database/migrations.ts` and preserve earlier versions. For a catalog change, include an explicit upgrade for existing installations and keep destination IDs stable. Never drop user data to recover from a migration error. A newer schema is rejected without downgrading. Add upgrade and restart tests to [the database suite](../../__tests__/database.test.js).
+
+## Smoke check
+
+On a fresh simulator installation, launch twice and inspect the database after each launch. Run these read-only checks in SQLite against the app database.
+
+```sql
+PRAGMA user_version;
+PRAGMA integrity_check;
+PRAGMA foreign_key_check;
+SELECT count(*) FROM destinations;
+SELECT count(*) FROM settings;
+SELECT count(*) FROM saved_places;
+SELECT count(*) FROM trip_history;
+```
+
+Expect version 1, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.

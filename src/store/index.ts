@@ -1,25 +1,10 @@
 import { configureStore, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { useSelector } from 'react-redux';
 
-export const places = [
-  { name: 'SM Mall of Asia', area: 'Pasay City' },
-  { name: 'Ayala MRT Station', area: 'Makati City' },
-  { name: 'UP Diliman', area: 'Quezon City' },
-  { name: 'Rizal Park', area: 'Ermita, Manila' },
-  { name: 'Araneta City', area: 'Cubao, Quezon City' },
-  { name: 'Bonifacio High Street', area: 'BGC, Taguig' },
-  { name: 'Katipunan Station', area: 'Quezon City' },
-  { name: 'Manila Cathedral', area: 'Intramuros, Manila' },
-];
-export type Place = (typeof places)[number];
-export type Alarm = { radius: number; vibration: boolean; repeat: boolean };
-const defaults: Alarm = { radius: 500, vibration: true, repeat: false };
-export type TripRecord = {
-  place: Place;
-  alarm: Alarm;
-  status: 'Completed' | 'Cancelled';
-  endedAt: number;
-};
+import { places, defaults, Alarm, Place, TripRecord } from '../commute';
+export { places } from '../commute';
+export type { Alarm, Place, TripRecord } from '../commute';
+
 function sampleTrip(
   place: Place,
   daysAgo: number,
@@ -58,7 +43,7 @@ const preview = createSlice({
       state.dark = !state.dark;
     },
     toggleSaved(state, { payload }: PayloadAction<Place>) {
-      const i = state.saved.findIndex(p => p.name === payload.name);
+      const i = state.saved.findIndex(p => p.id === payload.id);
       if (i === -1) {
         state.saved.push(payload);
       } else {
@@ -68,7 +53,7 @@ const preview = createSlice({
     remember(state, { payload }: PayloadAction<Place>) {
       state.recent = [
         payload,
-        ...state.recent.filter(p => p.name !== payload.name),
+        ...state.recent.filter(p => p.id !== payload.id),
       ].slice(0, 3);
     },
     clearRecent(state) {
