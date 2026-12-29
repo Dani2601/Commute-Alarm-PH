@@ -7,7 +7,13 @@ import {
   MapPin,
   LucideIcon,
 } from 'lucide-react-native';
-import { blue, useColors, useThemeVariables } from '../theme';
+import {
+  blue,
+  dark,
+  darkVariables,
+  useColors,
+  useThemeVariables,
+} from '../theme';
 import { Place } from '../store';
 import { useNav } from '../navigation/types';
 
@@ -18,16 +24,18 @@ export function Page({
   children,
   title,
   back = false,
+  tripPreview = false,
 }: {
   children: ReactNode;
   title?: string;
   back?: boolean;
+  tripPreview?: boolean;
 }) {
   const c = useColors(),
     nav = useNav(),
     variables = useThemeVariables();
   return (
-    <View className="flex-1" style={variables}>
+    <View className="flex-1" style={tripPreview ? darkVariables : variables}>
       <SafeAreaView
         edges={
           back ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']
@@ -36,7 +44,7 @@ export function Page({
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerClassName="w-full max-w-[650px] self-center gap-4 px-5 pt-2.5 pb-6"
+          contentContainerClassName="grow w-full max-w-[650px] self-center gap-[14px] px-4 pt-2 pb-4"
         >
           {title && (
             <View className="flex-row items-center gap-3">
@@ -45,15 +53,20 @@ export function Page({
                   accessibilityLabel="Go back"
                   accessibilityRole="button"
                   hitSlop={6}
-                  className={iconBox + ' bg-surface'}
+                  className="min-h-11 w-8 justify-center"
                   onPress={() => nav.goBack()}
                 >
-                  <ArrowLeft color={c.ink} />
+                  <ArrowLeft color={tripPreview ? dark.ink : c.ink} />
                 </Pressable>
               )}
-              <Text className="flex-1 font-poppins-semi text-[24px] text-ink">
+              <Text className="flex-1 font-poppins-bold text-[22px] text-ink">
                 {title}
               </Text>
+              {tripPreview && (
+                <Text className="rounded-full bg-tint px-3 py-1 font-poppins-medium text-[13px] text-ink">
+                  Demo
+                </Text>
+              )}
             </View>
           )}
           {children}
@@ -145,19 +158,24 @@ export function Toggle({
   title,
   value,
   onChange,
+  icon: Icon,
 }: {
   title: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  icon?: LucideIcon;
 }) {
+  const c = useColors();
   return (
     <View className="min-h-[46px] flex-row items-center justify-between gap-2">
+      {Icon && <Icon color={c.ink} size={20} />}
       <Text className="flex-1 font-poppins-medium text-[15px] text-ink">
         {title}
       </Text>
       <Switch
         accessibilityLabel={title}
         trackColor={{ true: blue }}
+        thumbColor="#FFFFFF"
         value={value}
         onValueChange={onChange}
       />

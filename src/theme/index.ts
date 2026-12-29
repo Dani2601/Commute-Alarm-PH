@@ -16,7 +16,7 @@ const light = {
   tint: '#EAF1FF',
   line: '#E7EBF2',
 };
-const dark = {
+export const dark = {
   bg: '#0B1424',
   card: '#162338',
   ink: '#FAFCFF',
@@ -28,6 +28,6 @@ const dark = {
 export const useColors = () => (usePreview(s => s.dark) ? dark : light);
 
 const lightVariables = vars({ ...light, primary: blue });
-const darkVariables = vars({ ...dark, primary: blue });
+export const darkVariables = vars({ ...dark, primary: blue });
 export const useThemeVariables = () =>
   usePreview(s => s.dark) ? darkVariables : lightVariables;

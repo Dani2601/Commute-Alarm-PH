@@ -30,7 +30,7 @@ async function press(name: string) {
 
 test('search handles no matches and filters by city regardless of case', async () => {
   await renderPreview();
-  await press('Set Commute Alarm');
+  await press('Set commute alarm');
   const search = screen.getByLabelText('Search destinations');
   await fireEvent.changeText(search, 'Atlantis');
   expect(screen.getByText(/No sample places match/)).toBeVisible();
@@ -43,10 +43,19 @@ test('search handles no matches and filters by city regardless of case', async (
 
 test('a paused trip cannot trigger arrival and a closer reminder halves the radius', async () => {
   await renderPreview();
-  await press('Set Commute Alarm');
+  await press('Set commute alarm');
   await fireEvent.press(screen.getByText('Rizal Park'));
+  expect(
+    screen.getByLabelText('Illustrative map, 500 m alarm radius'),
+  ).toBeVisible();
   await press('1 km');
+  expect(
+    screen.getByLabelText('Illustrative map, 1000 m alarm radius'),
+  ).toBeVisible();
+  expect(screen.getByText('Alert me 1 km before my stop.')).toBeVisible();
   await press('Preview trip');
+  expect(screen.getByText('Demo')).toBeVisible();
+  expect(screen.getByText('1.8 km')).toBeVisible();
   expect(screen.getByText('Alert within 1 km')).toBeVisible();
   await press('Pause');
   expect(screen.getByText('Preview paused')).toBeVisible();
@@ -69,6 +78,9 @@ test('saved places can be added and removed from the alarm form', async () => {
   await press('Find a place');
   await fireEvent.press(screen.getByText('Rizal Park'));
   await press('Save place');
+  expect(
+    screen.getByRole('button', { name: 'Remove from saved', selected: true }),
+  ).toBeVisible();
   await press('Go back');
   await press('Go back');
   await fireEvent.press(screen.getByText('Rizal Park'));
