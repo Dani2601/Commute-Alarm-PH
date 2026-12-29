@@ -1,4 +1,5 @@
 import React from 'react';
+import { useWindowDimensions } from 'react-native';
 import {
   NavigationContainer,
   DefaultTheme,
@@ -50,6 +51,7 @@ const tabIcons = {
   Settings: renderIcon('Settings'),
 };
 function Main() {
+  const { width } = useWindowDimensions();
   const c = useColors();
   return (
     <Tab.Navigator
@@ -57,7 +59,10 @@ function Main() {
         headerShown: false,
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+        tabBarLabelStyle: {
+          fontFamily: font.medium,
+          fontSize: width < 360 ? 10 : 11,
+        },
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
         tabBarIcon: tabIcons[route.name],
       })}

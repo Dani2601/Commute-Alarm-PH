@@ -29,4 +29,6 @@ For a failure, inspect the first failed step, repeat its exact command locally a
 
 ## Device testing
 
-Use a simulator or emulator to review actual layout, safe areas, text scaling and both themes. Add Maestro flows when device-level journeys stabilize. Once location services exist, test native tracking separately on physical Android and iOS devices with locked screens, weak GPS, battery saver and offline travel. Jest cannot establish alarm delivery or battery reliability.
+Use a simulator or emulator to review actual layout, safe areas, text scaling and both themes. Check the sample map picker, clear recent searches and remove all bookmarks to review the empty state. Try a closer reminder and confirm that Repeat trip restores the starting radius. Check that End preview appears under Cancelled. Jest exercises pending and failed destination reads with an injected loader because the built-in list resolves immediately.
+
+Add Maestro flows when device-level journeys stabilize. Once location services exist, test native tracking separately on physical Android and iOS devices with locked screens, weak GPS, battery saver and offline travel. Jest cannot establish alarm delivery or battery reliability.

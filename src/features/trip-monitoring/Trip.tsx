@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bell, BellRing, Square, Pause, Play } from 'lucide-react-native';
+import { Bell, CircleCheck, Square, Pause, Play } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useDispatch } from 'react-redux';
 import { Routes } from '../../navigation/types';
-import { Page, Button } from '../../components/ui';
+import { Page, Button, DemoBadge } from '../../components/ui';
 import { finish } from '../../store';
 import { PreviewMap } from '../../components/PreviewMap';
-import { dark, useColors } from '../../theme';
+import { dark } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
 
 export function Trip({
@@ -15,6 +15,7 @@ export function Trip({
   navigation,
 }: NativeStackScreenProps<Routes, 'Trip'>) {
   const { place, alarm, remaining = alarm.radius + 800 } = route.params;
+  const dispatch = useDispatch();
   const [paused, setPaused] = useState(false);
   const PauseIcon = paused ? Play : Pause;
   return (
@@ -57,7 +58,17 @@ export function Trip({
           <Pressable
             accessibilityRole="button"
             className={control}
-            onPress={() => navigation.popToTop()}
+            onPress={() => {
+              dispatch(
+                finish({
+                  place,
+                  alarm: route.params.originalAlarm ?? alarm,
+                  status: 'Cancelled',
+                  endedAt: Date.now(),
+                }),
+              );
+              navigation.popToTop();
+            }}
           >
             <Square color={dark.ink} size={18} />
             <Text className="font-poppins-medium text-[14px] text-ink">
@@ -84,43 +95,60 @@ export function Arrival({
   route,
   navigation,
 }: NativeStackScreenProps<Routes, 'Arrival'>) {
-  const { place, alarm } = route.params,
-    c = useColors(),
-    dispatch = useDispatch();
+  const { place, alarm, originalAlarm = alarm } = route.params;
+  const dispatch = useDispatch();
+  const next = Math.max(50, Math.floor(alarm.radius / 2));
   return (
-    <Page title="Arrival preview" back>
-      <View className="items-center gap-3 rounded-panel bg-surface px-4 py-10">
-        <BellRing color={c.accent} size={58} />
-        <Text className="font-poppins-bold text-[26px] text-ink">Para po!</Text>
-        <Text className="font-poppins-semi text-[18px] text-ink">
+    <Page title="Arrival preview" back arrival badge={<DemoBadge compact />}>
+      <PreviewMap radius={alarm.radius} arrival />
+      <View className="items-center gap-1">
+        <Text className="text-center font-poppins-bold text-[48px] leading-[58px] text-ink">
+          Para po!
+        </Text>
+        <Text className="text-center font-poppins-bold text-[26px] text-ink">
           {place.name}
         </Text>
-        <Text className="font-poppins text-[15px] text-muted">
-          Within {distance(alarm.radius)} of your stop
+        <Text className="text-center font-poppins-medium text-[16px] text-muted">
+          {place.area}
+        </Text>
+        <Text className="text-center font-poppins-semi text-[16px] text-muted">
+          You’re within {distance(alarm.radius)} of your stop.
         </Text>
       </View>
       <Button
         title="I'm Here"
+        icon={CircleCheck}
         onPress={() => {
-          dispatch(finish(place));
+          dispatch(
+            finish({
+              place,
+              alarm: originalAlarm,
+              status: 'Completed',
+              endedAt: Date.now(),
+            }),
+          );
           navigation.popToTop();
         }}
       />
       {alarm.radius > 50 && (
-        <Button
-          title="Remind Me Closer"
-          secondary
-          onPress={() =>
-            navigation.replace('Trip', {
-              remaining: alarm.radius,
-              place,
-              alarm: {
-                ...alarm,
-                radius: Math.max(50, Math.floor(alarm.radius / 2)),
-              },
-            })
-          }
-        />
+        <>
+          <Button
+            title="Remind Me Closer"
+            icon={Bell}
+            secondary
+            onPress={() =>
+              navigation.replace('Trip', {
+                place,
+                originalAlarm,
+                remaining: alarm.radius,
+                alarm: { ...alarm, radius: next },
+              })
+            }
+          />
+          <Text className="text-center font-poppins-medium text-[14px] text-muted">
+            Next reminder at {distance(next)}
+          </Text>
+        </>
       )}
     </Page>
   );

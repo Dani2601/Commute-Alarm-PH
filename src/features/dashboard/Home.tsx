@@ -1,65 +1,19 @@
 import React from 'react';
 import { Text, Pressable, View } from 'react-native';
-import {
-  AlarmClock,
-  BriefcaseBusiness,
-  GraduationCap,
-  House,
-  MapPin,
-  WifiOff,
-} from 'lucide-react-native';
-import { Page, Button, Places, iconBox } from '../../components/ui';
+import { AlarmClock } from 'lucide-react-native';
+import { Page, Button, Places, BrandHeader } from '../../components/ui';
+import { Shortcuts } from '../../components/Shortcuts';
 import { Jeepney } from '../../components/Jeepney';
-import { blue, useColors } from '../../theme';
-import { places, usePreview } from '../../store';
+
+import { usePreview } from '../../store';
 import { useNav } from '../../navigation/types';
 
-const shortcuts = [
-  {
-    title: 'Home',
-    icon: House,
-    color: blue,
-    bg: 'bg-[#EAF1FF]',
-    place: places[4],
-  },
-  {
-    title: 'Work',
-    icon: BriefcaseBusiness,
-    color: '#008661',
-    bg: 'bg-[#DEF8EE]',
-    place: places[5],
-  },
-  {
-    title: 'School',
-    icon: GraduationCap,
-    color: '#AE6100',
-    bg: 'bg-[#FFF2D6]',
-    place: places[2],
-  },
-];
 export function Home() {
-  const c = useColors(),
-    nav = useNav(),
+  const nav = useNav(),
     history = usePreview(s => s.history);
   return (
     <Page>
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="flex-row items-center gap-[5px]">
-          <MapPin size={29} color={c.accent} strokeWidth={2.7} />
-          <Text className="font-poppins-bold text-[26px] text-ink">
-            Para
-            <Text className="font-poppins-bold text-[26px] text-accent">
-              Po
-            </Text>
-          </Text>
-        </View>
-        <View className="flex-row items-center gap-1.5 rounded-[20px] bg-surface px-3 py-[7px]">
-          <WifiOff size={15} color={c.muted} />
-          <Text className="font-poppins-medium text-[12px] text-muted">
-            Offline demo
-          </Text>
-        </View>
-      </View>
+      <BrandHeader />
       <Jeepney />
       <Button
         icon={AlarmClock}
@@ -70,27 +24,7 @@ export function Home() {
         <Text className="font-poppins-bold text-[18px] text-ink">
           Quick destinations
         </Text>
-        <View className="flex-row items-center gap-2">
-          {shortcuts.map(({ title, icon: Icon, color, bg, place }) => (
-            <Pressable
-              key={title}
-              accessibilityRole="button"
-              accessibilityLabel={title + ', ' + place.name}
-              onPress={() => nav.navigate('Configure', place)}
-              className="flex-1 items-center gap-0.5 rounded-control bg-surface py-2.5 active:opacity-70"
-            >
-              <View className={iconBox + ' ' + bg}>
-                <Icon size={22} color={color} />
-              </View>
-              <Text className="font-poppins-semi text-[15px] text-ink">
-                {title}
-              </Text>
-              <Text className="font-poppins text-center text-[12px] text-muted">
-                {title === 'Work' ? 'BGC' : place.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Shortcuts />
       </View>
       <View className="gap-2.5">
         <View className="flex-row items-center justify-between gap-2">
@@ -107,7 +41,7 @@ export function Home() {
             </Text>
           </Pressable>
         </View>
-        <Places items={history.slice(0, 3)} />
+        <Places items={history.slice(0, 3).map(t => t.place)} />
       </View>
     </Page>
   );

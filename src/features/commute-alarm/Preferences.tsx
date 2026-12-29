@@ -9,12 +9,14 @@ export const distance = (m: number) =>
 export function Preferences({
   alarm,
   onChange,
+  grouped = false,
 }: {
   alarm: Alarm;
+  grouped?: boolean;
   onChange: (a: Alarm) => void;
 }) {
   return (
-    <View className="gap-3">
+    <View className={grouped ? 'gap-3 rounded-panel bg-surface p-3' : 'gap-3'}>
       <Text className="font-poppins-bold text-[18px] text-ink">
         Alarm radius
       </Text>
@@ -31,6 +33,8 @@ export function Preferences({
                 'min-h-11 grow items-center justify-center rounded-xl border px-1.5 ' +
                 (selected
                   ? 'border-primary bg-primary'
+                  : grouped
+                  ? 'border-canvas bg-canvas'
                   : 'border-divider bg-surface')
               }
             >
@@ -46,10 +50,18 @@ export function Preferences({
           );
         })}
       </View>
-      <Text className="font-poppins text-[14px] text-muted">
-        Alert me {distance(alarm.radius)} before my stop.
-      </Text>
-      <View className="rounded-panel border border-divider bg-surface px-4 py-1">
+      {!grouped && (
+        <Text className="font-poppins text-[14px] text-muted">
+          Alert me {distance(alarm.radius)} before my stop.
+        </Text>
+      )}
+      <View
+        className={
+          grouped
+            ? 'border-t-hairline border-divider'
+            : 'rounded-panel border border-divider bg-surface px-4 py-1'
+        }
+      >
         <Toggle
           icon={Vibrate}
           title="Vibration"
