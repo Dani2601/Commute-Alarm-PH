@@ -4,7 +4,7 @@ Never miss your stop.
 
 React Native CLI · Android and iOS · TypeScript · NativeWind
 
-This is a UI prototype. It uses sample Philippine destinations and in-memory Redux state. It does not read location, schedule alarms, play sounds, vibrate, download maps or write trip data to disk.
+The [SQLite foundation](docs/guides/database.md) initializes eight sample Philippine destinations and default settings on the device. The UI still uses in-memory Redux state. It does not read location, schedule alarms, play sounds, vibrate, download maps or write trip data to disk.
 
 [Home (iOS)](docs/home-ios.png) · [Alarm setup (Android)](docs/alarm-android.png) · [Trip preview (Android)](docs/trip-android.png) · [Arrival preview (Android)](docs/arrival-android.png)
 
@@ -42,7 +42,9 @@ After pulling the NativeWind migration, run `npm ci`, update iOS pods and rebuil
 - `src/features` contains the dashboard, search, alarm form, preview, saved places, history and settings.
 - `src/components` contains shared controls and an original SVG jeepney.
 - `src/theme` contains type and color tokens.
-- `src/store` contains sample data and session state.
+- `src/commute.ts` defines sample destinations and shared commute types.
+- `src/database` handles SQLite initialization, migrations and repositories.
+- `src/store` holds session state.
 - `android/app/src/main/assets/fonts` contains Poppins files shared with the iOS Xcode target. See Poppins-LICENSE.txt.
 
 See [the roadmap](DEVELOPMENT_PLAN.md) and [remaining modules](TASKS.md) for later implementation.

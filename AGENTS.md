@@ -32,7 +32,7 @@ Do not commit, push, open a PR or publish anything unless the user explicitly re
 
 ## Current milestone
 
-**UI prototype only.** Search uses sample Philippine landmarks. Saved places, preferences and history live in Redux and reset on reload. Trip distance and arrival are simulated. GPS, notifications, alarm audio, vibration, SQLite and map tiles are pending.
+**Phase 2.1 — SQLite foundation with demo UI.** Search uses sample Philippine landmarks. Saved places, preferences and history live in Redux and reset on reload. Trip distance and arrival are simulated. GPS, notifications, alarm audio, vibration and map tiles are pending. Startup initializes SQLite with sample destinations and default settings. Keep demo activity out of persistent storage until the relevant screen integration is requested. Use `getDatabase()` from `src/database` for access, bind SQL parameters and append versioned migrations. Follow the [database guide](docs/guides/database.md).
 
 - Keep preview actions clearly labeled. Never imply that a real alarm is armed or that the phone is tracking a rider.
 - For a request like “add a map to the trip screen,” stay within the UI prototype by default. Use an explicitly labeled visual preview without requesting location access or downloading tiles.
@@ -48,7 +48,8 @@ Do not commit, push, open a PR or publish anything unless the user explicitly re
 | Shared controls and illustration | `src/components/ui.tsx`, `src/components/Jeepney.tsx` |
 | NativeWind styling | `tailwind.config.js`, `global.css`, `nativewind-env.d.ts` |
 | Theme and fonts | `src/theme/index.ts`, `android/app/src/main/assets/fonts/` (also used by iOS) |
-| Session state and sample places | `src/store/index.ts` |
+| Session state and sample places | `src/store/index.ts`, `src/commute.ts` |
+| SQLite and repositories | `src/database/`, `__tests__/database.test.js` |
 | Jest and React Native Testing Library | `__tests__/`, [testing guide](docs/guides/testing.md) |
 | Automated PR checks | [GitHub Actions workflow](.github/workflows/checks.yml) |
 

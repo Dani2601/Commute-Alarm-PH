@@ -98,7 +98,7 @@ function Destinations({
     );
   const results = query
     ? matches
-    : matches.filter(p => !recent.some(r => r.name === p.name));
+    : matches.filter(p => !recent.some(r => r.id === p.id));
   return (
     <>
       {!query && recent.length > 0 && (
