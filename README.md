@@ -1,0 +1,48 @@
+# ParaPo
+
+Never miss your stop.
+
+React Native CLI · Android and iOS · TypeScript · NativeWind
+
+This is a UI prototype. It uses sample Philippine destinations and in-memory Redux state. It does not read location, schedule alarms, play sounds, vibrate, download maps or write trip data to disk.
+
+[Home screen on the iPhone simulator](docs/home-ios.png)
+
+## Try the flow
+
+Select **Set Commute Alarm**, search for Makati, choose Ayala MRT Station and pick a radius. Use **Preview trip** and **Preview arrival** to explore the arrival actions. **I'm Here** adds the destination to recent trips. **Remind Me Closer** halves the preview radius down to 50 m.
+
+Home, Work and School open fixed examples. Tap any destination to save or remove it. Use Settings to change the theme and default alarm controls. Reload to reset the demo.
+
+## Local development
+
+Use Node 22.13+ on the 22.x line or a compatible newer Node release, npm and the native build tools for the target platform.
+
+1. Run `npm ci`.
+2. For iOS, install Xcode and CocoaPods and run `cd ios && pod install && cd ..`.
+3. For Android, configure a JDK and Android SDK including API 37, build tools 37.0.0 and NDK 27.1.12297006. Set ANDROID_HOME to the SDK directory and add platform-tools to PATH.
+4. Start Metro with `npm start`. In a second terminal run `npm run ios` or `npm run android` with an available simulator or emulator.
+
+## Automated testing
+
+Run `npm run lint`, `npm run typecheck` and `npm run test:ci` to reproduce the pull request checks. Jest and React Native Testing Library cover the preview flows. Open `coverage/index.html` for the local report. The [testing guide](docs/guides/testing.md) explains how to run individual tests and read the GitHub Actions summary.
+
+See the [development workflow](AGENTS.md#development-workflow) before making changes. Use the [pull request format](docs/reference/merge-request-format.md) when preparing a review.
+
+## Styling
+
+Use NativeWind 4 with Tailwind CSS 3. Write utilities in `className` and keep shared tokens in `tailwind.config.js`. The shared `Page` component applies the selected light or dark palette from `src/theme/index.ts`. See [AGENTS.md](AGENTS.md#styling-with-nativewind) for conventions.
+
+After pulling the NativeWind migration, run `npm ci`, update iOS pods and rebuild the native app for Reanimated and Worklets. Restart Metro with `npm start -- --reset-cache` if it was running before the configuration changed.
+
+## Structure
+
+- `App.tsx` mounts the store and safe-area provider.
+- `src/navigation` defines the tab and stack routes and parameters.
+- `src/features` contains the dashboard, search, alarm form, preview, saved places, history and settings.
+- `src/components` contains shared controls and an original SVG jeepney.
+- `src/theme` contains type and color tokens.
+- `src/store` contains sample data and session state.
+- `android/app/src/main/assets/fonts` contains Poppins files shared with the iOS Xcode target. See Poppins-LICENSE.txt.
+
+See [the roadmap](DEVELOPMENT_PLAN.md) and [remaining modules](TASKS.md) for later implementation.

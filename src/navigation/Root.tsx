@@ -1,0 +1,90 @@
+import React from 'react';
+import {
+  NavigationContainer,
+  DefaultTheme,
+  DarkTheme,
+} from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  House,
+  Bookmark,
+  History as Clock,
+  Settings as Gear,
+} from 'lucide-react-native';
+import { Home } from '../features/dashboard/Home';
+import { Saved } from '../features/saved-places/Saved';
+import { History } from '../features/trip-history/History';
+import { Settings } from '../features/settings/Settings';
+import { Search } from '../features/destinations/Search';
+import { Configure } from '../features/commute-alarm/Configure';
+import { Trip, Arrival } from '../features/trip-monitoring/Trip';
+import { font, useColors } from '../theme';
+import { usePreview } from '../store';
+import { Routes, Tabs } from './types';
+
+const Tab = createBottomTabNavigator<Tabs>();
+const Stack = createNativeStackNavigator<Routes>();
+const icons = {
+  Home: House,
+  'Saved Places': Bookmark,
+  'Trip History': Clock,
+  Settings: Gear,
+};
+function renderIcon(name: keyof Tabs) {
+  const Icon = icons[name];
+  return function TabIcon({
+    color,
+    focused,
+  }: {
+    color: string;
+    focused: boolean;
+  }) {
+    return <Icon color={color} size={22} strokeWidth={focused ? 2.6 : 1.9} />;
+  };
+}
+const tabIcons = {
+  Home: renderIcon('Home'),
+  'Saved Places': renderIcon('Saved Places'),
+  'Trip History': renderIcon('Trip History'),
+  Settings: renderIcon('Settings'),
+};
+function Main() {
+  const c = useColors();
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: c.accent,
+        tabBarInactiveTintColor: c.muted,
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
+        tabBarIcon: tabIcons[route.name],
+      })}
+    >
+      <Tab.Screen name="Home" component={Home} />
+      <Tab.Screen name="Saved Places" component={Saved} />
+      <Tab.Screen name="Trip History" component={History} />
+      <Tab.Screen name="Settings" component={Settings} />
+    </Tab.Navigator>
+  );
+}
+export function Root() {
+  const dark = usePreview(s => s.dark);
+  return (
+    <NavigationContainer theme={dark ? DarkTheme : DefaultTheme}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          statusBarStyle: dark ? 'light' : 'dark',
+        }}
+      >
+        <Stack.Screen name="Main" component={Main} />
+        <Stack.Screen name="Search" component={Search} />
+        <Stack.Screen name="Configure" component={Configure} />
+        <Stack.Screen name="Trip" component={Trip} />
+        <Stack.Screen name="Arrival" component={Arrival} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}

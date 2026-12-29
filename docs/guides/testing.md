@@ -1,0 +1,32 @@
+# Testing ParaPo
+
+Run commands from the repository root with Node 22.13+ on the 22.x line and npm. Use `npm ci` for a clean checkout. Jest runs the JavaScript tests without Metro, an emulator or location access.
+
+## Local checks
+
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | Check source and tests with ESLint |
+| `npm run typecheck` | Check the app and tests with strict TypeScript |
+| `npm test -- --watchman=false --runInBand` | Run the suite without generating reports |
+| `npm test -- --runInBand __tests__/App.test.tsx` | Run the UI tests only |
+| `npm run test:ci` | Run Jest in CI mode and write coverage reports |
+
+Open `coverage/index.html` to inspect lines and branches. Use `coverage/lcov.info` or `coverage/coverage-summary.json` for tooling. These generated files are ignored by Git. Coverage measures execution of `App.tsx` and TypeScript sources under `src/`. It excludes native code and declaration files. There is no minimum coverage gate.
+
+## What to test
+
+- Use [preview.test.ts](../../__tests__/preview.test.ts) for session state, defaults and distance formatting. Give every stateful test its own store.
+- Use [App.test.tsx](../../__tests__/App.test.tsx) for screen behavior with React Native Testing Library. Keep real navigation and Redux providers. Select buttons by role and accessible name, fields by label and content by visible text. Await rendering and interactions. Avoid calling component props directly.
+- Cover successful and unsuccessful paths. For a regression, reproduce the bug with a failing assertion and keep that test after the fix. Check observable outcomes, including what must stay unchanged after cancellation.
+- The current flows cover search and empty results, saved places, defaults, dark mode, pausing and resuming, closer reminders, cancellation and completed trip history. The prototype simulates arrival.
+
+## Pull requests
+
+[ParaPo checks](../../.github/workflows/checks.yml) runs on pull requests, pushes to main and manual dispatch. One Linux job installs locked dependencies, runs lint, checks types and runs Jest with coverage. A failed command stops later checks. If Jest writes a coverage summary, the job displays it in the Actions run summary. No external coverage service or secrets are required.
+
+For a failure, inspect the first failed step, repeat its exact command locally and rerun all checks after fixing it. Record local and hosted results separately in the [PR description](../reference/merge-request-format.md). Mark skipped steps explicitly. Branch protection is separate from this workflow.
+
+## Device testing
+
+Use a simulator or emulator to review actual layout, safe areas, text scaling and both themes. Add Maestro flows when device-level journeys stabilize. Once location services exist, test native tracking separately on physical Android and iOS devices with locked screens, weak GPS, battery saver and offline travel. Jest cannot establish alarm delivery or battery reliability.

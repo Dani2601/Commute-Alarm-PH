@@ -1,0 +1,134 @@
+import React from 'react';
+import { Text, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Provider } from 'react-redux';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { cssInterop, useUnstableNativeVariable } from 'nativewind';
+import { Page } from '../src/components/ui';
+import { Root } from '../src/navigation/Root';
+import App from '../App';
+import { Settings } from '../src/features/settings/Settings';
+import { makeStore } from '../src/store';
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
+
+async function renderPreview(children = <Root />) {
+  await render(
+    <Provider store={makeStore()}>
+      <SafeAreaProvider>{children}</SafeAreaProvider>
+    </Provider>,
+  );
+}
+
+async function press(name: string) {
+  await fireEvent.press(screen.getByRole('button', { name }));
+}
+
+test('search handles no matches and filters by city regardless of case', async () => {
+  await renderPreview();
+  await press('Set Commute Alarm');
+  const search = screen.getByLabelText('Search destinations');
+  await fireEvent.changeText(search, 'Atlantis');
+  expect(screen.getByText(/No sample places match/)).toBeVisible();
+  await fireEvent.changeText(search, '  mAKati ');
+  expect(screen.getByText('Ayala MRT Station')).toBeVisible();
+  expect(screen.queryByText('Rizal Park')).toBeNull();
+  await fireEvent.press(screen.getByText('Ayala MRT Station'));
+  expect(screen.getByText('Commute alarm')).toBeVisible();
+});
+
+test('a paused trip cannot trigger arrival and a closer reminder halves the radius', async () => {
+  await renderPreview();
+  await press('Set Commute Alarm');
+  await fireEvent.press(screen.getByText('Rizal Park'));
+  await press('1 km');
+  await press('Preview trip');
+  expect(screen.getByText('Alert within 1 km')).toBeVisible();
+  await press('Pause');
+  expect(screen.getByText('Preview paused')).toBeVisible();
+  expect(screen.queryByText('Preview arrival')).toBeNull();
+  await press('Resume');
+  await press('Preview arrival');
+  await press('Remind Me Closer');
+  expect(screen.getByText('Alert within 500 m')).toBeVisible();
+  await press('Preview arrival');
+  await press("I'm Here");
+  expect(screen.getByText('Recent trips')).toBeVisible();
+  await press('View all');
+  expect(screen.getByText(/Select a sample trip/)).toBeVisible();
+  expect(screen.getAllByText('Rizal Park')).toHaveLength(1);
+});
+
+test('saved places can be added and removed from the alarm form', async () => {
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Saved Places'));
+  await press('Find a place');
+  await fireEvent.press(screen.getByText('Rizal Park'));
+  await press('Save place');
+  await press('Go back');
+  await press('Go back');
+  await fireEvent.press(screen.getByText('Rizal Park'));
+  await press('Remove from saved');
+  await press('Go back');
+  expect(screen.getByText('Find a place')).toBeVisible();
+  expect(screen.queryByText('Rizal Park')).toBeNull();
+});
+
+test('new trips inherit settings and ending a preview leaves history unchanged', async () => {
+  await renderPreview();
+  await fireEvent.press(screen.getByText('Settings'));
+  await press('100 m');
+  await fireEvent(screen.getByLabelText('Repeat alarm'), 'valueChange', true);
+  await fireEvent(screen.getByLabelText('Vibration'), 'valueChange', false);
+  await fireEvent.press(screen.getByText('Home'));
+  await press('Work, Bonifacio High Street');
+  expect(screen.getByLabelText('Repeat alarm')).toHaveProp('value', true);
+  expect(screen.getByLabelText('Vibration')).toHaveProp('value', false);
+  await press('Preview trip');
+  expect(screen.getByText('Alert within 100 m')).toBeVisible();
+  await press('End preview');
+  await fireEvent.press(screen.getByText('Trip History'));
+  expect(screen.getByText(/Select a sample trip/)).toBeVisible();
+  expect(screen.queryByText('Bonifacio High Street')).toBeNull();
+});
+
+test('dark mode changes NativeWind colors through Settings', async () => {
+  // NativeWind skips built-in component registration under Jest.
+  cssInterop(View, { className: 'style' });
+  function Palette() {
+    const ink = useUnstableNativeVariable('--ink');
+    const surface = useUnstableNativeVariable('--card');
+    return <Text>{ink + ' ' + surface}</Text>;
+  }
+  await renderPreview(
+    <NavigationContainer>
+      <View>
+        <Settings />
+        <Page>
+          <Palette />
+        </Page>
+      </View>
+    </NavigationContainer>,
+  );
+  expect(screen.getByText('#101828 #FFFFFF')).toBeOnTheScreen();
+  await fireEvent(screen.getByLabelText('Dark mode'), 'valueChange', true);
+  expect(screen.getByText('#FAFCFF #162338')).toBeOnTheScreen();
+});
+
+test('app opens in demo mode and stops offering reminders at 50 m', async () => {
+  await render(<App />);
+  expect(screen.getByText('Offline demo')).toBeVisible();
+  await press('School, UP Diliman');
+  await press('100 m');
+  await press('Preview trip');
+  await press('Preview arrival');
+  await press('Remind Me Closer');
+  expect(screen.getByText('Alert within 50 m')).toBeVisible();
+  await press('Preview arrival');
+  expect(screen.queryByText('Remind Me Closer')).toBeNull();
+  expect(screen.getByText("I'm Here")).toBeVisible();
+});
