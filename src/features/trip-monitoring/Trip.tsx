@@ -8,8 +8,8 @@ import { useFinishTrip } from './useFinishTrip';
 import { Routes } from '../../navigation/types';
 import { Page, Button, DemoBadge } from '../../components/ui';
 import { TripMap } from '../../maps/TripMap';
-import { PreviewMap } from '../../components/PreviewMap';
-import { dark } from '../../theme';
+import { simulatedPoint } from '../../maps/geometry';
+import { useColors } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
 
 export function Trip({
@@ -20,10 +20,24 @@ export function Trip({
   const { place, alarm, remaining = alarm.radius + 800 } = route.params;
   const { finish, saving } = useFinishTrip();
   const [paused, setPaused] = useState(false);
+  const colors = useColors();
+  const [meters, update] = useState(remaining);
+  React.useEffect(() => {
+    if (paused || meters <= alarm.radius) return;
+    const tick = setTimeout(
+      () => update(value => Math.max(alarm.radius, value - 50)),
+      3000,
+    );
+    return () => clearTimeout(tick);
+  }, [alarm.radius, meters, paused]);
+  const rider = React.useMemo(
+    () => simulatedPoint(place, meters),
+    [place, meters],
+  );
   const PauseIcon = paused ? Play : Pause;
   return (
-    <Page title={t('Trip preview')} back tripPreview>
-      <PreviewMap radius={alarm.radius} remaining={remaining} />
+    <Page title={t('Trip preview')} back badge={<DemoBadge compact />}>
+      <TripMap place={place} radius={alarm.radius} current={rider} simulated />
       <View className="grow justify-between gap-5 rounded-panel bg-surface p-5 mb-4">
         <View>
           <Text className="font-poppins-bold text-[22px] text-ink">
@@ -35,14 +49,14 @@ export function Trip({
         </View>
         <View>
           <Text className="font-poppins-bold text-[52px] leading-[64px] text-ink">
-            {distance(remaining)}
+            {distance(meters)}
           </Text>
           <Text className="font-poppins-medium text-[16px] text-muted">
-            {t(paused ? 'Preview paused' : 'Distance remaining')}
+            {t(paused ? 'Preview paused' : 'Simulated distance')}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <Bell color={dark.ink} size={21} />
+          <Bell color={colors.ink} size={21} />
           <Text className="shrink font-poppins-semi text-[16px] text-ink">
             {t('Alert within')} {distance(alarm.radius)}
           </Text>
@@ -54,7 +68,7 @@ export function Trip({
             className={control}
             onPress={() => setPaused(value => !value)}
           >
-            <PauseIcon color={dark.ink} size={18} />
+            <PauseIcon color={colors.ink} size={18} />
             <Text className="font-poppins-medium text-[14px] text-ink">
               {t(paused ? 'Resume' : 'Pause')}
             </Text>
@@ -71,7 +85,7 @@ export function Trip({
               })
             }
           >
-            <Square color={dark.ink} size={18} />
+            <Square color={colors.ink} size={18} />
             <Text className="font-poppins-medium text-[14px] text-ink">
               {t('End preview')}
             </Text>
@@ -108,11 +122,7 @@ export function Arrival({
       arrival
       badge={live ? undefined : <DemoBadge compact />}
     >
-      {live ? (
-        <TripMap place={place} radius={alarm.radius} />
-      ) : (
-        <PreviewMap radius={alarm.radius} arrival />
-      )}
+      <TripMap place={place} radius={alarm.radius} />
       <View className="items-center gap-1">
         <Text className="text-center font-poppins-bold text-[48px] leading-[58px] text-ink">
           {t('Para po!')}

@@ -9,13 +9,7 @@ import {
   MapPin,
   LucideIcon,
 } from 'lucide-react-native';
-import {
-  blue,
-  dark,
-  darkVariables,
-  useColors,
-  useThemeVariables,
-} from '../theme';
+import { blue, useColors, useThemeVariables } from '../theme';
 import { Place } from '../store';
 import { useNav } from '../navigation/types';
 
@@ -29,7 +23,7 @@ export function DemoBadge({ compact = false }: { compact?: boolean }) {
     <View className="flex-row items-center gap-1.5 rounded-[20px] border border-divider bg-surface px-3 py-[7px]">
       <WifiOff size={15} color={c.muted} />
       <Text className="font-poppins-medium text-[12px] text-muted">
-        {t(compact ? 'Demo' : 'Offline')}
+        {t(compact ? 'Demo' : 'Offline GPS')}
       </Text>
     </View>
   );
@@ -56,7 +50,6 @@ export function Page({
   children,
   title,
   back = false,
-  tripPreview = false,
   badge,
   arrival = false,
   live = false,
@@ -64,7 +57,6 @@ export function Page({
   children: ReactNode;
   title?: string;
   back?: boolean;
-  tripPreview?: boolean;
   badge?: ReactNode;
   arrival?: boolean;
   live?: boolean;
@@ -74,7 +66,7 @@ export function Page({
     nav = useNav(),
     variables = useThemeVariables();
   return (
-    <View className="flex-1" style={tripPreview ? darkVariables : variables}>
+    <View className="flex-1" style={variables}>
       <SafeAreaView
         edges={
           back ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']
@@ -95,18 +87,13 @@ export function Page({
                   className="min-h-11 w-8 justify-center"
                   onPress={() => nav.goBack()}
                 >
-                  <ArrowLeft color={tripPreview ? dark.ink : c.ink} />
+                  <ArrowLeft color={c.ink} />
                 </Pressable>
               )}
               <Text className="flex-1 font-poppins-bold text-[22px] text-ink">
                 {title}
               </Text>
               {badge}
-              {tripPreview && (
-                <Text className="rounded-full bg-tint px-3 py-1 font-poppins-medium text-[13px] text-ink">
-                  {t('Demo')}
-                </Text>
-              )}
             </View>
           )}
           {children}

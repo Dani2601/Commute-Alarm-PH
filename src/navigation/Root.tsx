@@ -22,7 +22,6 @@ import { Home } from '../features/dashboard/Home';
 import { Saved } from '../features/saved-places/Saved';
 import { History } from '../features/trip-history/History';
 import { Settings } from '../features/settings/Settings';
-import { OfflineMaps } from '../features/offline-maps/OfflineMaps';
 import { Search } from '../features/destinations/Search';
 import { Configure } from '../features/commute-alarm/Configure';
 import { Live } from '../features/trip-monitoring/Live';
@@ -124,14 +123,9 @@ function Router() {
           }}
         >
           <Stack.Screen name="Main" component={Main} />
-          <Stack.Screen name="OfflineMaps" component={OfflineMaps} />
           <Stack.Screen name="Search" component={Search} />
           <Stack.Screen name="Configure" component={Configure} />
-          <Stack.Screen
-            name="Trip"
-            component={Trip}
-            options={{ statusBarStyle: 'light' }}
-          />
+          <Stack.Screen name="Trip" component={Trip} />
           <Stack.Screen name="Recovery" component={Recovery} />
           <Stack.Screen name="Live" component={Live} />
           <Stack.Screen name="Arrival" component={Arrival} />

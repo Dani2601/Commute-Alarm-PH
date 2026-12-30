@@ -32,14 +32,14 @@ Do not commit, push, open a PR or publish anything unless the user explicitly re
 
 ## Current milestone
 
-**Phase 5 — Offline maps.** Follow the [map guide](docs/guides/maps.md). Use MapLibre with local data and visible attribution. Keep maps independent of the live monitor and use only validated in-memory fixes. Never bulk download public tiles.
+**Phase 5 — Online maps and offline alarms.** Follow the [map guide](docs/guides/maps.md). Use MapLibre with OpenFreeMap styles and visible attribution. Keep maps independent of the live monitor and use only validated in-memory fixes. Never bulk download public tiles.
 
 **Background trip alerts.** Follow the [location guide](docs/guides/location.md). Only the live flow may start a watch after consent. Keep readings in memory. Native services own tracking and alerts while backgrounded. Stop updates on pause, exit, arrival or cancellation. Preserve the native trip snapshot until acknowledgement or exit. Keep English and Filipino copy in sync. Store the onboarding language choice via SQLite.
 
-**Local persistence.** Search reads the SQLite catalog. Keep queries in the destination repository, debounce typed input and ignore superseded responses. Resolve recent selections by ID against current catalog rows. Pass the full place including ID and coordinates to Configure. Keep the simulated preview clearly labeled. SQLite stores bookmarks, settings and completed or cancelled trips. Redux mirrors successful writes. Recent searches remain session-only. Preview distance and arrival are simulated. Live trips use system notifications. The bundled map and optional street downloads use GeoJSON. Custom alarm audio remains pending. Startup initializes SQLite with sample destinations and default settings. Restore the three collections through `StorageGate` before mounting navigation. Dispatch writes through `src/store/persistence.ts`. Preserve per-trip settings separately from global defaults. Use `getDatabase()` from `src/database` for access, bind SQL parameters and append versioned migrations. Follow the [database guide](docs/guides/database.md).
+**Local persistence.** Search reads the SQLite catalog. Keep queries in the destination repository, debounce typed input and ignore superseded responses. Resolve recent selections by ID against current catalog rows. Pass the full place including ID and coordinates to Configure. Keep the simulated preview clearly labeled. SQLite stores bookmarks, settings and completed or cancelled trips. Redux mirrors successful writes. Recent searches remain session-only. Preview distance and arrival are simulated. Live trips use system notifications. Map search reads a local place index. Map rendering requires connectivity. Keep custom pins only while referenced by a bookmark or trip record. Custom alarm audio remains pending. Startup initializes SQLite with sample destinations and default settings. Restore the three collections through `StorageGate` before mounting navigation. Dispatch writes through `src/store/persistence.ts`. Preserve per-trip settings separately from global defaults. Use `getDatabase()` from `src/database` for access, bind SQL parameters and append versioned migrations. Follow the [database guide](docs/guides/database.md).
 
 - Keep preview actions clearly labeled. Never imply that preview tracks a rider or that a background alarm is armed.
-- Render real destinations using TripMap. Map browsing must not request location access or download data automatically.
+- Use TripMap for the nationwide picker, live trips and previews. Only the rider is simulated in preview. Map browsing loads online tiles and must not automatically request location access. Only an explicit tap on Show my location may request a single foreground fix in the picker. Keep it in memory and separate from the live watch.
 - A specific request like “persist saved places with SQLite” expands scope for that feature. Implement and test the requested behavior while keeping unrelated features in preview mode. Update the relevant documentation when the milestone changes.
 
 ## Where changes belong
@@ -84,7 +84,7 @@ Use NativeWind 4 and Tailwind CSS 3 for new screens, shared components and chang
 - Use versioned SQLite migrations and typed repositories. Protect location data and leave detailed GPS logging off by default.
 - Use native Kotlin foreground location tracking on Android and Swift Core Location on iOS. Background tracking must work independently of JavaScript timers. Respect permissions, power restrictions, silent mode and Do Not Disturb.
 - Use Haversine straight-line distance. Validate GPS accuracy, adapt sampling to speed and distance, prevent duplicate alerts and stop tracking on completion or cancellation. Treat update intervals as targets. Never promise tracking through force-stop or power loss.
-- Keep alarms independent of MapLibre tiles. Use licensed offline resources with attribution. Keep developer GPS simulation out of production builds.
+- Keep alarms independent of MapLibre tiles. Use licensed map resources with attribution. Keep developer GPS simulation out of production builds.
 
 ## Verification
 

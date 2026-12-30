@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { cssInterop, useUnstableNativeVariable } from 'nativewind';
 import { NativeMap } from '../src/maps/NativeMap';
+import { mapPosition } from '../src/location/mapPosition';
 import { Page } from '../src/components/ui';
 import { Root } from '../src/navigation/Root';
 import App from '../App';
@@ -25,6 +26,7 @@ import {
 } from '../src/location/native';
 import type { LocationEvent } from '../src/location/monitor';
 
+jest.mock('../src/location/mapPosition', () => ({ mapPosition: jest.fn() }));
 jest.mock('../src/maps/NativeMap', () => ({ NativeMap: jest.fn(() => null) }));
 jest.mock('../src/location/native', () => ({
   locationWatch: jest.fn(),
@@ -180,7 +182,7 @@ test('dark mode changes NativeWind colors through Settings', async () => {
 
 test('app opens offline and stops offering reminders at 50 m', async () => {
   await render(<App />);
-  expect(screen.getByText('Offline')).toBeVisible();
+  expect(screen.getByText('Offline GPS')).toBeVisible();
   await press('School, UP Diliman');
   await press('100 m');
   await press('Preview trip');
@@ -629,44 +631,108 @@ test('blocked notifications and low power are visible', async () => {
   expect(screen.getByText(/Low power/)).toBeVisible();
 });
 
-test('map renderer failure leaves GPS and arrival actions available without downloaded streets', async () => {
+test('map renderer failure leaves GPS and arrival actions available when the online map fails', async () => {
   const { emit } = await startLive();
   const props = jest.mocked(NativeMap).mock.calls.at(-1)![0];
   await act(async () => {
     props.fail();
   });
   expect(screen.getByText(/Map unavailable/)).toBeVisible();
+  await press('Try again');
+  expect(screen.queryByText(/Map unavailable/)).toBeNull();
+  await act(async () => {
+    jest.mocked(NativeMap).mock.calls.at(-1)![0].fail();
+  });
   await emit({ status: 'arrived' });
   expect(screen.getByText('Within range')).toBeVisible();
   await press("I'm Here");
   expect(screen.getByText('Recent trips')).toBeVisible();
 });
 
-test('an offline street download can be confirmed and deleted without touching bookmarks', async () => {
-  const db = await getDatabase();
-  await db.savedPlaces.save(places[1].id);
-  const data = require('../test/regions').file('makati');
-  const fetcher = jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue({
-      ok: true,
-      headers: { get: () => null },
-      text: async () => data,
-    } as unknown as Response);
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+test('settings no longer offers offline map downloads', async () => {
   await renderPreview();
   await fireEvent.press(screen.getByText('Settings'));
-  await press('Offline maps');
-  expect(fetcher).not.toHaveBeenCalled();
-  await press('Download Makati · BGC');
-  expect(await db.maps.read('makati')).toBe(data);
-  await press('Delete Makati · BGC');
-  expect(await db.maps.list()).toHaveLength(1);
+  expect(screen.getByText('Alarm defaults')).toBeVisible();
+  expect(screen.queryByText('Offline maps')).toBeNull();
+});
+
+test('a dropped stop can be named, saved and previewed without a GPS watch', async () => {
+  jest.mocked(locationWatch).mockClear();
+  await renderPreview();
+  await press('Set commute alarm');
+  await press('Pick on map');
+  const point = { longitude: 123.897, latitude: 10.313 };
+  await act(async () =>
+    jest.mocked(NativeMap).mock.calls.at(-1)?.[0].drop?.(point),
+  );
+  await fireEvent.changeText(screen.getByLabelText('Stop name'), 'Cebu stop');
+  await press('Save place');
+  expect(screen.getByText('Saved')).toBeVisible();
+  await press('Use destination');
+  await press('Preview trip');
+  expect(screen.getByText('Cebu stop')).toBeVisible();
+  expect(screen.getByText('Simulated distance')).toBeVisible();
   await act(async () => {
-    await alert.mock.calls[0][2]
-      ?.find(action => action.text === 'Delete')
-      ?.onPress?.();
+    jest.advanceTimersByTime(3000);
   });
-  expect(await db.maps.list()).toEqual([]);
-  expect(await db.savedPlaces.list()).toEqual([places[1]]);
+  expect(screen.getByText('1.25 km')).toBeVisible();
+  await press('Pause');
+  await act(async () => {
+    jest.advanceTimersByTime(3000);
+  });
+  expect(screen.getByText('1.25 km')).toBeVisible();
+  await press('Resume');
+  await press('Preview arrival');
+  await press("I'm Here");
+  const db = await getDatabase();
+  expect((await db.savedPlaces.list())[0]).toMatchObject({
+    ...point,
+    name: 'Cebu stop',
+  });
+  expect((await db.history.list())[0].place).toMatchObject(point);
+  expect(locationWatch).not.toHaveBeenCalled();
+});
+
+test('picker searches streets and places without starting GPS', async () => {
+  jest.mocked(mapPosition).mockClear();
+  await renderPreview();
+  await press('Set commute alarm');
+  await press('Pick on map');
+  const field = screen.getByLabelText('Search places or streets');
+  await fireEvent.changeText(field, 'Cebu South Coastal Road');
+  expect(await screen.findByText('Cebu South Coastal Road')).toBeVisible();
+  await fireEvent.changeText(field, 'ayala center cebu');
+  await fireEvent.press(await screen.findByText('Ayala Center Cebu'));
+  expect(screen.getByLabelText('Stop name')).toHaveDisplayValue(
+    'Ayala Center Cebu',
+  );
+  expect(mapPosition).not.toHaveBeenCalled();
+  await press('Use destination');
+  expect(screen.getByText('Commute alarm')).toBeVisible();
+});
+
+test('location is opt-in and does not replace a selected stop', async () => {
+  const point = { longitude: 123.897, latitude: 10.313 };
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest
+    .mocked(mapPosition)
+    .mockResolvedValueOnce('denied')
+    .mockResolvedValueOnce(point);
+  await renderPreview();
+  await press('Set commute alarm');
+  await press('Pick on map');
+  await fireEvent.changeText(
+    screen.getByLabelText('Search places or streets'),
+    'Cebu City',
+  );
+  await fireEvent.press(await screen.findByText('Cebu City'));
+  await press('Show my location');
+  expect(alert).toHaveBeenCalledWith(
+    'Current location',
+    expect.any(String),
+    expect.any(Array),
+  );
+  await press('Show my location');
+  expect(jest.mocked(NativeMap).mock.calls.at(-1)?.[0].position).toEqual(point);
+  expect(screen.getByLabelText('Stop name')).toHaveDisplayValue('Cebu City');
 });

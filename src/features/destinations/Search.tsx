@@ -14,7 +14,7 @@ import {
   Search as Magnifier,
   X,
 } from 'lucide-react-native';
-import { Picker } from '../offline-maps/Picker';
+import { Picker } from '../map-picker/Picker';
 import { useDispatch } from 'react-redux';
 import { Page, Places, Button, DemoBadge, heading } from '../../components/ui';
 import { EmptyState } from '../../components/EmptyState';

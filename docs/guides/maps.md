@@ -1,32 +1,18 @@
-# Offline maps
+# Online maps and offline alarms
 
-ParaPo uses MapLibre Native on Android and iOS. The app includes a vector overview of the sample Metro Manila destinations. Its coverage is limited to the area around the catalog. It contains selected major roads, rail lines, parks and water features. Street names, turn-by-turn directions and complete city coverage are outside this dataset.
+ParaPo uses MapLibre Native on Android and iOS. It loads [OpenFreeMap](https://openfreemap.org/quick_start/) Liberty in light mode and Dark in dark mode. No map API key or region download is required. MapLibre may cache recently viewed tiles. Do not depend on cached tiles during offline travel.
 
 ## Try it
 
-1. Run `npm ci`, install iOS pods with `cd ios && pod install && cd ..` and restart Metro with `npm start`. Rebuild the native app using `npm run android` or `npm run ios`.
-2. Choose **Set commute alarm** and **Pick on map**. Tap a pin or its matching button, then **Use destination**. The selection does not start GPS.
-3. Change the radius. The dashed ring represents the selected distance in meters. A live trip uses the latest valid GPS reading for the blue dot. The dotted line shows straight-line distance. Preview uses a simulated illustration.
-4. In **Settings → Offline maps**, download a neighborhood for additional local streets. Return to the map and zoom in. Detail appears from zoom 12. Verify that the streets survive an app restart without connectivity. Delete a region and confirm that the overview, destinations and trip history remain available.
-5. Test GPS independently with the [location guide](location.md). Start a trip with no downloaded regions. Simulate entering the radius while backgrounded. Also test denied network access and an interrupted download.
+1. Rebuild the native app and restart Metro. Choose **Set commute alarm → Pick on map**. Search for **Ayala Center Cebu** or zoom in and tap to drop a pin. Check the location before using it. The Philippine browsing frame includes water.
+2. **Show my location** requests foreground permission only when tapped. It uses a single in-memory fix with accuracy within 100 m. It leaves the stop unchanged.
+3. Use **Save place** to bookmark a pin or **Use destination** to configure the alarm. The ring shows the alarm radius. The dotted line shows straight-line distance. Preview simulates the rider. Live trips use validated GPS readings.
+4. Test a fresh launch without connectivity in a release build. Use the destination list and confirm the alarm and arrival controls still work. If the style fails or stalls for 15 seconds, reconnect and tap **Try again**. Some tiles can be missing if connectivity drops after the style has loaded. Test tracking independently with the [location guide](location.md).
 
-## Resources and storage
+## Data and privacy
 
-The app uses an inline style with local GeoJSON and native annotations. It requests no remote basemap, glyphs, sprites or public tiles. Monitoring does not depend on rendering, downloads or a map API. GPS readings stay in the existing live monitor. Map requests contain a fixed region identifier, never a GPS coordinate.
+Map requests go to OpenFreeMap when the map is displayed. The provider receives network information such as the IP address and tile identifiers that reveal the viewed area. The app draws pins, the radius and rider position locally. It sends no search queries, trip records or GPS fixes to a geocoder. SQLite migration 4 removes old downloaded map packs. Bookmarks and trip records remain available.
 
-The version 3 SQLite migration adds `map_regions`. Each row stores the region ID, UTF-8 byte count, save time and street geometry in one atomic write. Only a successful, validated download replaces a row. Malformed regions are skipped when drawing. Deletion removes the row, although SQLite may reuse the allocated space later.
+Map tiles use [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Keep attribution visible.
 
-Development builds request the versioned files from the Metro host that served the JS bundle. Restart Metro after changing its middleware. A release build uses `https://raw.githubusercontent.com/Dani2601/Commute-Alarm-PH/main/map-regions/v1/` for user-initiated downloads. The files must be publicly readable there before release. Keep v1 files immutable for installed clients. For a new dataset publish a new directory and update the app catalog, versioned URLs and validation together. Only the overview and catalog are imported by the app.
-
-## Data notice and regeneration
-
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived overview and neighborhood datasets are offered under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The local attribution link is displayed with each geographic map. Source data and modification details are in the [region notice](../../map-regions/README.md). MapLibre React Native and MapLibre Native retain their respective licenses.
-
-The developer script consumes existing JSON extracts. It makes no network requests. Run it from the repository root with the two Overpass JSON files in this order.
-
-```sh
-node scripts/build-maps.mjs overview.json detail.json
-npm run test:ci
-```
-
-Inspect changes to the bounds, sizes, date and number of lines before release. The script writes `src/maps/manila.json` with a serialized GeoJSON string to keep coordinate arrays out of the JavaScript transform, `src/maps/catalog.json` and the five optional GeoJSON files.
+The [local search index](../../src/maps/places.json) is a derived database under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It contains place names, representative points, categories and optional area names from the 28 December 2026 [Geofabrik Philippines extract](https://download.geofabrik.de/asia/philippines.html) of OpenStreetMap. It includes localities nationwide and selected streets and landmarks in 22 city-center areas. Coordinates are rounded. A street match is one point along that road. Search coverage differs from the online map. There is no routing or full address lookup.

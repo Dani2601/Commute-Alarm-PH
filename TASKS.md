@@ -22,22 +22,22 @@
 - [x] Phase 4.6 Restore active or interrupted trips and pending arrivals
 
 - [x] Phase 5.1 Integrate MapLibre Native for Android and iOS
-- [x] Phase 5.2 Bundle a licensed overview with attribution
-- [x] Phase 5.3 Select catalog destinations with geographic pins
-- [x] Phase 5.4 Show alarm rings and live GPS position
-- [x] Phase 5.5 Manage [street regions](docs/guides/maps.md) in SQLite
+- [x] Phase 5.2 Display [online map tiles](docs/guides/maps.md) with attribution
+- [x] Phase 5.3 Search and bookmark stops or drop a custom pin
+- [x] Phase 5.4 Show alarm rings, live GPS position and simulated previews
+- [x] Phase 5.5 Support one-time location lookup and retry after map failure
 - [x] Phase 5.6 Test arrival independently of map rendering
 
 Remaining modules
 
 - [ ] 01 Validate onboarding and accessibility on physical devices
 - [ ] 02 Dashboard live GPS, battery and trip status
-- [ ] 03 Verify production landmark data and add arbitrary location selection
+- [ ] 03 Verify production landmark data
 - [ ] 04 Persistent alarm configuration, custom radius and sound tests
 - [ ] 05 Validate geographic rendering on physical devices
 - [ ] 06 Validate locked-screen tracking and interruption recovery on physical devices
 - [ ] 07 Measure battery usage on extended trips
-- [ ] 08 Verify public release region downloads after merge
+- [ ] 08 Verify release behavior when connectivity is lost during travel
 - [ ] 09 Saved place editing and custom icons
 - [ ] 10 Validate notification delivery under device sound and power restrictions
 - [ ] 11 Delete individual trips
