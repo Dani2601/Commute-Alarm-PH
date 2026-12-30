@@ -1,12 +1,13 @@
 # ParaPo development plan
 
-Phase 5 adds [offline maps](docs/guides/maps.md) with local vector data, destination pins, alarm rings and optional street regions. Phase 4 adds [native trip alerts](docs/guides/location.md), recovery and bilingual onboarding. Bookmarks, preferences and completed or cancelled trips persist in SQLite. Recent searches remain in memory. Native storage retains the active destination and alarm, without GPS traces. Physical device validation remains open.
+Phase 5 uses [online maps](docs/guides/maps.md) with local destination search, pins, alarm rings and one-time location lookup. GPS alarms work offline. Phase 4 adds [native trip alerts](docs/guides/location.md), recovery and bilingual onboarding. Bookmarks, preferences and completed or cancelled trips persist in SQLite. Recent searches remain in memory. Native storage retains the active destination and alarm, without GPS traces. Physical device validation remains open.
 
 1. Set up React Native CLI, strict TypeScript, navigation, Redux Toolkit, safe areas, Lucide, SVG and bundled Poppins. Preview the home, destination, configuration, trip, arrival, saved, history and settings screens. Verify with type checks, lint, tests and simulator review.
 2. Add SQLite migrations, typed repositories, licensed destination seeds and private local storage. Keep detailed GPS logs off by default. Test migration and restart recovery.
 3. Use Android LocationManager and Swift Core Location for permission checks and foreground fixes. Validate Haversine distances, stale fixes, duplicate prevention and teardown using simulator locations.
 4. Add background monitoring, adaptive sampling, native notifications and trip recovery. Complete onboarding and permission recovery, localization, accessibility and appearance. Replace all demo actions before release.
-5. Add MapLibre Native, licensed offline regions and attribution. Verify tile-free arrival alarms.
+5. Add MapLibre Native, online tiles from OpenFreeMap and attribution. Verify tile-free arrival alarms.
+   - Phase 5.5 supports local search across the Philippines, custom pins and geographic previews.
 6. Validate on physical Android and iOS devices with locked screens, poor signal, low power, denied permissions, fast travel and offline journeys lasting 1–12 hours.
 7. Review privacy and permissions, configure signing, icons and launch screens, and test release builds.
 

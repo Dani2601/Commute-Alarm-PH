@@ -6,7 +6,7 @@ export function createDatabaseService(open: () => Connection) {
     const db = open();
     try {
       await migrate(db);
-      return repositories(db.execute);
+      return repositories(db);
     } catch (error) {
       db.close();
       throw error;

@@ -1,5 +1,5 @@
 import type { Alarm, Place, TripRecord } from '../commute';
-import type { Execute } from './migrations';
+import type { Connection, Execute } from './migrations';
 
 type Row = Record<string, unknown>;
 function place(row: Row): Place {
@@ -21,43 +21,29 @@ function alarm(row: Row): Alarm {
 function alarmValues(value: Alarm) {
   return [value.radius, Number(value.vibration), Number(value.repeat)];
 }
-export function repositories(execute: Execute) {
+// A pin belongs to its bookmarks and trip records. Browsing never creates a row.
+async function retainPin(write: Execute, p: Place) {
+  if (!p.id.startsWith('pin:')) return;
+  await write(
+    'INSERT INTO destinations (id,name,area,latitude,longitude) VALUES (?,?,?,?,?) ON CONFLICT(id) DO NOTHING',
+    [p.id, p.name, p.area, p.latitude, p.longitude],
+  );
+}
+async function prunePins(write: Execute) {
+  await write(`DELETE FROM destinations WHERE id GLOB 'pin:*'
+    AND id NOT IN (SELECT destination_id FROM saved_places)
+    AND id NOT IN (SELECT destination_id FROM trip_history)`);
+}
+const visible = `(id NOT GLOB 'pin:*' OR id IN (SELECT destination_id FROM saved_places))`;
+export function repositories(db: Connection) {
+  const { execute } = db;
   return {
-    maps: {
-      async list() {
-        const { rows } = await execute(
-          'SELECT id,bytes,saved_at FROM map_regions ORDER BY id',
-        );
-        return rows.map(row => ({
-          id: String(row.id),
-          bytes: Number(row.bytes),
-          savedAt: Number(row.saved_at),
-        }));
-      },
-      async read(id: string) {
-        const { rows } = await execute(
-          'SELECT geojson FROM map_regions WHERE id=?',
-          [id],
-        );
-        return rows[0] ? String(rows[0].geojson) : null;
-      },
-      async save(id: string, geojson: string) {
-        await execute(
-          `INSERT OR REPLACE INTO map_regions(id,bytes,saved_at,geojson)
-          VALUES (?,length(CAST(? AS BLOB)),?,?)`,
-          [id, geojson, Date.now(), geojson],
-        );
-      },
-      async remove(id: string) {
-        await execute('DELETE FROM map_regions WHERE id=?', [id]);
-      },
-    },
     destinations: {
       async search(query: string) {
         // instr treats %, _ and quotes as literal input, including in partial matches.
         const { rows } = await execute(
           `SELECT * FROM destinations
-           WHERE instr(lower(name || ' ' || area), lower(?)) > 0
+           WHERE ${visible} AND instr(lower(name || ' ' || area), lower(?)) > 0
            ORDER BY rowid`,
           [query.trim()],
         );
@@ -65,7 +51,7 @@ export function repositories(execute: Execute) {
       },
       async list() {
         const { rows } = await execute(
-          'SELECT * FROM destinations ORDER BY rowid',
+          `SELECT * FROM destinations WHERE ${visible} ORDER BY rowid`,
         );
         return rows.map(place);
       },
@@ -77,14 +63,23 @@ export function repositories(execute: Execute) {
           ORDER BY s.saved_at DESC,d.id`);
         return rows.map(place);
       },
-      async save(id: string) {
-        await execute(
-          'INSERT INTO saved_places (destination_id,saved_at) VALUES (?,?) ON CONFLICT(destination_id) DO NOTHING',
-          [id, Date.now()],
-        );
+      async save(destination: Place | string) {
+        await db.transaction(async write => {
+          if (typeof destination !== 'string')
+            await retainPin(write, destination);
+          const id =
+            typeof destination === 'string' ? destination : destination.id;
+          await write(
+            'INSERT INTO saved_places (destination_id,saved_at) VALUES (?,?) ON CONFLICT(destination_id) DO NOTHING',
+            [id, Date.now()],
+          );
+        });
       },
       async remove(id: string) {
-        await execute('DELETE FROM saved_places WHERE destination_id=?', [id]);
+        await db.transaction(async write => {
+          await write('DELETE FROM saved_places WHERE destination_id=?', [id]);
+          await prunePins(write);
+        });
       },
     },
     profile: {
@@ -114,19 +109,25 @@ export function repositories(execute: Execute) {
     },
     history: {
       async clear() {
-        await execute('DELETE FROM trip_history');
+        await db.transaction(async write => {
+          await write('DELETE FROM trip_history');
+          await prunePins(write);
+        });
       },
       async add(trip: TripRecord) {
-        await execute(
-          `INSERT INTO trip_history (destination_id,radius,vibration,repeat_alarm,status,ended_at)
+        await db.transaction(async write => {
+          await retainPin(write, trip.place);
+          await write(
+            `INSERT INTO trip_history (destination_id,radius,vibration,repeat_alarm,status,ended_at)
           VALUES (?,?,?,?,?,?)`,
-          [
-            trip.place.id,
-            ...alarmValues(trip.alarm),
-            trip.status,
-            trip.endedAt,
-          ],
-        );
+            [
+              trip.place.id,
+              ...alarmValues(trip.alarm),
+              trip.status,
+              trip.endedAt,
+            ],
+          );
+        });
       },
       async list(): Promise<TripRecord[]> {
         const { rows } =

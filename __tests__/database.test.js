@@ -32,7 +32,7 @@ test('concurrent startup seeds one catalog and no demo activity', async () => {
   expect(await a.settings.read()).toEqual({ dark: false, defaults });
   expect(await a.savedPlaces.list()).toEqual([]);
   expect(await a.history.list()).toEqual([]);
-  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(3);
+  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(4);
 });
 
 test('a restart preserves bookmarks, preferences and ordered trip snapshots', async () => {
@@ -127,9 +127,7 @@ test('search reads the catalog and matches literal fragments in name, area and c
 test('version 1 upgrades keep existing preferences and remember the onboarding choice', async () => {
   const first = await getDatabase();
   await first.settings.update(true, defaults);
-  db.exec(
-    'DROP TABLE map_regions; ALTER TABLE settings DROP COLUMN language; PRAGMA user_version=1',
-  );
+  db.exec('ALTER TABLE settings DROP COLUMN language; PRAGMA user_version=1');
   db.close();
   const next = await createDatabaseService(connect)();
   expect(await next.settings.read()).toEqual({ dark: true, defaults });
@@ -140,24 +138,54 @@ test('version 1 upgrades keep existing preferences and remember the onboarding c
   expect(await again.profile.language()).toBe('fil');
 });
 
-test('version 2 upgrade stores map data and metadata together across restart and deletion', async () => {
+test('version 3 upgrade removes downloaded maps and keeps rider data', async () => {
   const original = await getDatabase();
   await original.profile.save('fil');
   await original.savedPlaces.save(places[1].id);
-  db.exec('DROP TABLE map_regions; PRAGMA user_version=2');
-  db.close();
-  const { maps } = await createDatabaseService(connect)();
-  expect(await maps.list()).toEqual([]);
-  await maps.save('test', '© data');
+  db.exec(
+    "CREATE TABLE map_regions (id TEXT PRIMARY KEY,bytes INTEGER,saved_at INTEGER,geojson TEXT); INSERT INTO map_regions VALUES ('cebu',2,1,'{}'); PRAGMA user_version=3",
+  );
   db.close();
   const next = await createDatabaseService(connect)();
-  expect(await next.maps.list()).toEqual([
-    { id: 'test', bytes: 7, savedAt: expect.any(Number) },
-  ]);
-  expect(await next.maps.read('test')).toEqual('© data');
-  await next.maps.remove('test');
-  expect(await next.maps.read('test')).toBeNull();
-  expect(await next.maps.list()).toEqual([]);
+  expect(
+    db.prepare("SELECT name FROM sqlite_master WHERE name='map_regions'").get(),
+  ).toBeUndefined();
   expect(await next.profile.language()).toBe('fil');
   expect(await next.savedPlaces.list()).toEqual([places[1]]);
+});
+
+test('custom pins survive restart and are pruned only after the last reference', async () => {
+  const original = await getDatabase();
+  const pin = {
+    id: 'pin:cebu',
+    name: "Rider's stop",
+    area: '10.3100, 123.9000',
+    latitude: 10.31,
+    longitude: 123.9,
+  };
+  await original.savedPlaces.save(pin);
+  await original.history.add({
+    place: pin,
+    alarm: defaults,
+    status: 'Completed',
+    endedAt: 42,
+  });
+  db.close();
+  const next = await createDatabaseService(connect)();
+  expect(await next.savedPlaces.list()).toEqual([pin]);
+  expect(await next.destinations.search("Rider's")).toEqual([pin]);
+  await next.savedPlaces.remove(pin.id);
+  expect(await next.destinations.list()).toEqual(places);
+  expect((await next.history.list())[0].place).toEqual(pin);
+  await next.history.clear();
+  expect(
+    db.prepare('SELECT id FROM destinations WHERE id=?').get(pin.id),
+  ).toBeUndefined();
+  await next.history.add({
+    place: pin,
+    alarm: defaults,
+    status: 'Cancelled',
+    endedAt: 43,
+  });
+  expect((await next.history.list())[0].place).toEqual(pin);
 });

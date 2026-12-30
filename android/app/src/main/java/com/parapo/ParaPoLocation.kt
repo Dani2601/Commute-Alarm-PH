@@ -1,6 +1,9 @@
 package com.parapo
 
 import android.Manifest
+import android.location.LocationManager
+import android.os.CancellationSignal
+import androidx.core.location.LocationManagerCompat
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.Build
@@ -41,6 +44,51 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
       putString("session", id)
       putString("status", status)
     })
+  }
+
+  // One foreground reading for the picker. This never starts TripService.
+  private var lookup: CancellationSignal? = null
+
+  @ReactMethod
+  fun locateOnce(promise: Promise) {
+    main.post {
+      val gps = context.getSystemService(LocationManager::class.java)
+      if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
+          context.lifecycleState != LifecycleState.RESUMED || gps == null) {
+        promise.resolve(null)
+        return@post
+      }
+      lookup?.cancel()
+      val request = CancellationSignal()
+      lookup = request
+      request.setOnCancelListener { promise.resolve(null) }
+      try {
+        LocationManagerCompat.getCurrentLocation(gps, LocationManager.GPS_PROVIDER, request,
+          androidx.core.content.ContextCompat.getMainExecutor(context)) { fix ->
+          if (lookup !== request || request.isCanceled) return@getCurrentLocation
+          lookup = null
+          promise.resolve(fix?.let {
+            Arguments.createMap().apply {
+              putDouble("latitude", it.latitude)
+              putDouble("longitude", it.longitude)
+              putDouble("accuracy", it.accuracy.toDouble())
+              putDouble("timestamp", it.time.toDouble())
+            }
+          })
+        }
+      } catch (_: RuntimeException) {
+        lookup = null
+        promise.resolve(null)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun cancelLookup() {
+    main.post {
+      lookup?.cancel()
+      lookup = null
+    }
   }
 
   @ReactMethod
@@ -110,9 +158,10 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
     launch()
     TripService.refresh()
   }
-  override fun onHostPause() {}
+  override fun onHostPause() { cancelLookup() }
   override fun onHostDestroy() {}
   override fun invalidate() {
+    cancelLookup()
     context.removeLifecycleEventListener(this)
     main.post {
       if (TripService.session == token) TripService.send = null

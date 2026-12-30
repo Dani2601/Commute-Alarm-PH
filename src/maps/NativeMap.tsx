@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   Camera,
@@ -8,117 +8,43 @@ import {
   Layer,
   type CameraRef,
   type MapRef,
-  type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
-import type { FeatureCollection, MultiLineString } from 'geojson';
 import { MapPin, Plus, Minus, LocateFixed } from 'lucide-react-native';
 import { useColors, blue } from '../theme';
 import { usePreview, type Place } from '../store';
 import { useText } from '../language';
-import { readStreets } from './regions';
 import type { Point } from '../location/distance';
-import { bounds, circle, coordinate, connection } from './geometry';
+import {
+  bounds,
+  circle,
+  coordinate,
+  connection,
+  inside,
+  philippines,
+} from './geometry';
 
 export type MapOptions = {
   place?: Place;
   places?: Place[];
   pick?: (place: Place) => void;
+  drop?: (point: Point) => void;
+  simulated?: boolean;
   radius?: number;
+  position?: Point;
   current?: Point;
 };
 
 const mapStyle = { flex: 1 };
 const padding = { top: 43, bottom: 25, left: 29, right: 38 };
-const overview: FeatureCollection = JSON.parse(
-  require('./manila.json').geojson,
-);
-
-const Roads = memo(function RoadLayers({ dark }: { dark: boolean }) {
-  const [streets, setStreets] = useState<MultiLineString>();
-  useEffect(() => {
-    let mounted = true;
-    readStreets()
-      .then(data => {
-        if (mounted && data.coordinates.length) setStreets(data);
-      })
-      .catch(() => {
-        /* Bundled roads remain available. */
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-  const road = dark ? '#425c7d' : '#ffffff';
-  return (
-    <>
-      <GeoJSONSource id="overview" data={overview}>
-        <Layer
-          id="parks"
-          type="fill"
-          filter={['==', 'kind', 'park']}
-          paint={{ 'fill-color': dark ? '#1D5148' : '#B5E0CB' }}
-        />
-        <Layer
-          id="lakes"
-          type="fill"
-          filter={['==', 'kind', 'water']}
-          paint={{ 'fill-color': dark ? '#124060' : '#ACD9FA' }}
-        />
-        <Layer
-          id="rivers"
-          type="line"
-          filter={['==', 'kind', 'river']}
-          paint={{
-            'line-color': dark ? '#206595' : '#94CEF6',
-            'line-width': 3,
-          }}
-        />
-        <Layer
-          id="roads"
-          type="line"
-          filter={['==', 'kind', 'road']}
-          paint={{ 'line-color': road, 'line-width': 2 }}
-        />
-        <Layer
-          id="avenues"
-          type="line"
-          filter={['==', 'kind', 'artery']}
-          paint={{
-            'line-color': dark ? '#7A8FA8' : '#FFFBDB',
-            'line-width': 4,
-          }}
-        />
-        <Layer
-          id="rail"
-          type="line"
-          filter={['==', 'kind', 'rail']}
-          paint={{
-            'line-color': dark ? '#ADC2D8' : '#98A8C0',
-            'line-width': 1.5,
-            'line-dasharray': [3, 2],
-          }}
-        />
-      </GeoJSONSource>
-      {streets && (
-        <GeoJSONSource id="local" data={streets}>
-          <Layer
-            id="streets"
-            type="line"
-            minzoom={12}
-            paint={{ 'line-color': road, 'line-width': 1.3 }}
-          />
-        </GeoJSONSource>
-      )}
-    </>
-  );
-});
-
 export function NativeMap({
   place,
   places,
   radius,
   current,
+  position,
   pick,
+  drop,
+  simulated,
   fail,
 }: MapOptions & { fail: () => void }) {
   const t = useText();
@@ -127,42 +53,66 @@ export function NativeMap({
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const [ready, setReady] = useState(false);
-  const style = useMemo<StyleSpecification>(
-    () => ({
-      version: 8,
-      sources: {},
-      layers: [
-        {
-          id: 'land',
-          type: 'background',
-          paint: { 'background-color': dark ? '#142E50' : '#DFE8F4' },
-        },
-      ],
-    }),
-    [dark],
-  );
+  const style = dark
+    ? 'https://tiles.openfreemap.org/styles/dark'
+    : 'https://tiles.openfreemap.org/styles/liberty';
+  // Network errors can leave the native style request pending indefinitely.
+  useEffect(() => {
+    if (ready) return;
+    const timeout = setTimeout(fail, 15000);
+    return () => clearTimeout(timeout);
+  }, [ready, fail]);
   const ring = useMemo(
     () => (place && radius ? circle(place, radius) : undefined),
     [place, radius],
   );
-  const pins = places ?? (place ? [place] : []);
   const frame = useMemo(() => {
-    const points = ring
-      ? [...ring.coordinates[0]]
-      : (places ?? []).map(coordinate);
+    if (!ring) return philippines;
+    const points = [...ring.coordinates[0]];
     if (current) points.push(coordinate(current));
-    if (points.length < 2)
-      return bounds([
-        [120.963, 14.51],
-        [121.09, 14.68],
-      ]);
     return bounds(points);
-  }, [ring, places, current]);
+  }, [ring, current]);
+  const [view, setView] = useState<{
+    bounds: typeof philippines;
+    zoom: number;
+  }>({
+    bounds: frame,
+    zoom: ring ? 13 : 3.5,
+  });
+  const pins =
+    places
+      ?.filter(
+        p =>
+          p.id !== place?.id &&
+          (!drop || view.zoom >= 11) &&
+          inside(coordinate(p), view.bounds),
+      )
+      .slice(0, 30) ?? [];
+  if (place) pins.push(place);
+  const selectedZoom = useRef(4);
+  const picking = !!drop;
+  useEffect(() => {
+    if (ready && place && picking)
+      camera.current?.easeTo({
+        center: coordinate(place),
+        zoom: Math.max(15, selectedZoom.current),
+        duration: 300,
+      });
+  }, [ready, place, picking]);
+  useEffect(() => {
+    if (position && ready)
+      camera.current?.easeTo({
+        center: coordinate(position),
+        zoom: 16,
+        duration: 350,
+      });
+  }, [position, ready]);
   const fit = () =>
     camera.current?.fitBounds(frame, { padding, duration: 250 });
   useEffect(() => {
-    if (ready) camera.current?.fitBounds(frame, { padding, duration: 250 });
-  }, [frame, ready]);
+    if (ready && !picking)
+      camera.current?.fitBounds(frame, { padding, duration: 250 });
+  }, [frame, ready, picking]);
   const zoom = async (delta: number) => {
     const level = await map.current?.getZoom();
     if (level !== undefined)
@@ -181,15 +131,28 @@ export function NativeMap({
         scaleBar={false}
         touchRotate={false}
         touchPitch={false}
+        onPress={
+          drop
+            ? ({ nativeEvent: { lngLat } }) => {
+                if (inside(lngLat, philippines))
+                  drop({ longitude: lngLat[0], latitude: lngLat[1] });
+              }
+            : undefined
+        }
+        onRegionDidChange={({ nativeEvent }) => {
+          selectedZoom.current = nativeEvent.zoom;
+          setView({ zoom: nativeEvent.zoom, bounds: nativeEvent.bounds });
+        }}
         onDidFailLoadingMap={fail}
         onDidFinishLoadingStyle={() => setReady(true)}
       >
         <Camera
           ref={camera}
           initialViewState={{ bounds: frame, padding }}
+          minZoom={3.25}
+          maxBounds={philippines}
           maxZoom={18}
         />
-        <Roads dark={dark} />
         {ring && (
           <GeoJSONSource id="radius" data={ring}>
             <Layer
@@ -221,11 +184,22 @@ export function NativeMap({
             />
           </GeoJSONSource>
         )}
+        {position && (
+          <Marker lngLat={coordinate(position)}>
+            <View
+              accessible
+              accessibilityLabel={t('Current location')}
+              className="h-5 w-5 rounded-full bg-primary border-[3px] border-white"
+            />
+          </Marker>
+        )}
         {current && (
           <Marker lngLat={coordinate(current)}>
             <View
               accessible
-              accessibilityLabel={t('Current location')}
+              accessibilityLabel={t(
+                simulated ? 'Simulated location' : 'Current location',
+              )}
               className="h-5 w-5 rounded-full bg-primary border-[3px] border-white"
             />
           </Marker>
@@ -252,7 +226,13 @@ export function NativeMap({
           </Marker>
         ))}
       </Map>
-      <View className="absolute top-2 right-2 rounded-xl bg-surface">
+      <View
+        className={
+          picking
+            ? 'absolute bottom-16 right-2 rounded-xl bg-surface'
+            : 'absolute top-2 right-2 rounded-xl bg-surface'
+        }
+      >
         {(
           [
             ['Zoom in', Plus, 1],

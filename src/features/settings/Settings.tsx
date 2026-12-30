@@ -1,14 +1,7 @@
-import { useNav } from '../../navigation/types';
 import { useText } from '../../language';
 import React from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import {
-  ChevronRight,
-  Map,
-  Info,
-  Moon,
-  ShieldCheck,
-} from 'lucide-react-native';
+import { ChevronRight, Info, Moon, ShieldCheck } from 'lucide-react-native';
 import { useAppDispatch, usePreview } from '../../store';
 import { Languages } from '../onboarding/Welcome';
 import { saveLanguage, saveSettings } from '../../store/persistence';
@@ -32,11 +25,10 @@ const topics = [
   {
     title: 'Privacy',
     icon: ShieldCheck,
-    body: 'Live trips use precise location in the background. We save the destination and alarm for recovery on this device. Your route and GPS readings are never saved.',
+    body: 'Live trips use precise location in the background. We save the destination and alarm for recovery on this device. ParaPo does not save GPS trails. Online maps share the viewed area with OpenFreeMap.',
   },
 ];
 export function Settings() {
-  const nav = useNav();
   const t = useText();
   const language = usePreview(s => s.language);
   const dispatch = useAppDispatch(),
@@ -61,17 +53,6 @@ export function Settings() {
           onChange={value => dispatch(saveSettings({ dark: value }))}
         />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => nav.navigate('OfflineMaps')}
-        className="flex-row items-center gap-3 bg-surface rounded-panel p-4 active:opacity-60"
-      >
-        <Map color={c.accent} size={22} />
-        <Text className="flex-1 font-poppins-semi text-ink text-[16px]">
-          {t('Offline maps')}
-        </Text>
-        <ChevronRight color={c.muted} size={19} />
-      </Pressable>
       <Text className={heading}>{t('Alarm defaults')}</Text>
       <Preferences
         grouped

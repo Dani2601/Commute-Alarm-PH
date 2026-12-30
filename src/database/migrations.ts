@@ -65,6 +65,10 @@ const migrations: ((execute: Execute) => Promise<void>)[] = [
       geojson TEXT NOT NULL
     )`);
   },
+  async execute => {
+    // Remove obsolete map downloads only. Saved stops and trips reference destinations.
+    await execute('DROP TABLE IF EXISTS map_regions');
+  },
 ];
 
 export async function migrate(db: Connection) {

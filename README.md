@@ -1,12 +1,12 @@
 # ParaPo
 
-**Never miss your stop.** ParaPo is an offline GPS commute alarm for Android and iOS. Choose a stop and how close you want to be when the alarm sounds. No account or map API key is required.
+**Never miss your stop.** ParaPo is an offline GPS commute alarm for Android and iOS. Choose a stop and how close you want to be when the alarm sounds. GPS alarms work offline. Viewing the map requires internet access. No account or map API key is required.
 
 | Home | Pick on map | Alarm setup |
 | --- | --- | --- |
-| ![Home with quick destinations](docs/home-ios.png) | ![Ayala MRT Station selected on the Metro Manila map](docs/picker-android.png) | ![A 500 m alarm radius around Ayala MRT Station](docs/alarm-android.png) |
+| ![Home with quick destinations](docs/home-ios.png) | ![Ayala Center Cebu with a destination pin](docs/picker-android.png) | ![A 500 m alarm radius around Ayala MRT Station](docs/alarm-android.png) |
 
-Home is shown on iOS. The other screenshots are from Android.
+Home is shown on iOS. The other screenshots are from Android. Some earlier alarm and preview screenshots show the previous map style.
 
 ## Run locally
 
@@ -25,15 +25,19 @@ On first launch, choose English or Filipino. You can change the language later i
 2. Choose **500 m** to see the alert area around the station. Adjust **Vibration** and **Repeat alarm** for this trip.
 3. Choose **Preview trip** to rehearse the arrival actions or **Start live trip** to use GPS.
 
-Search covers eight sample Philippine destinations. It matches part of a landmark, city or area after a 250 ms pause. Try **mAkAt** for Makati City or **Cubao** for Araneta City. The map lets you choose from the same catalog. Verify the sample coordinates before traveling.
+Search covers eight sample Philippine destinations and your bookmarked pins. It matches part of a landmark, city or area after a 250 ms pause. Try **mAkAt** for Makati City or **Cubao** for Araneta City. Verify the sample coordinates before traveling.
+
+In **Pick on map**, search for a city, municipality or barangay. Local search also covers selected streets and places such as schools, restaurants, malls and hospitals. Tap a result to check the pin. Street results point to one location along the road. The blue **Show my location** button requests one GPS reading and centers the map without changing your destination.
+
+To set your own stop, open **Pick on map**. Zoom into your area and tap the map. Check the pin, adjust it by tapping again and give it a name. **Use destination** opens alarm setup. **Save place** also makes the pin available in search and Saved Places after a restart. The picker accepts points inside the Philippine map frame, including water. Check the location before starting a trip.
 
 ## Preview a trip
 
 | Trip preview | Arrival preview |
 | --- | --- |
-| ![Simulated trip with 1.3 km remaining](docs/trip-android.png) | ![Arrival at Ayala MRT Station with a closer reminder available](docs/arrival-android.png) |
+| ![Simulated trip with 1.75 km remaining](docs/trip-android.png) | ![Arrival at Ayala MRT Station with a closer reminder available](docs/arrival-android.png) |
 
-The preview uses simulated illustrations and keeps the trip screen dark in both themes. It uses no GPS and sounds no alarm.
+The preview shows a simulated rider approaching your stop on the online map. The dot moves in a straight line until it reaches the alert radius. It uses no GPS and sounds no alarm.
 
 1. Tap **Pause**, then **Resume**. Choose **Preview arrival** to see the arrival options.
 2. Tap **Remind Me Closer** to halve the radius from 500 m to 250 m. The minimum is 50 m.
@@ -51,19 +55,15 @@ The blue dot shows your latest valid GPS position. Distance is measured in a str
 
 Weak GPS and power restrictions can delay alerts. Silent mode, Focus and notification settings can suppress sound. Force-stopping the app stops tracking. See the [live alerts guide](docs/guides/location.md) for platform behavior and GPS simulation.
 
-## Settings and offline maps
+## Settings and maps
 
-| Settings | Offline maps | Dark mode |
-| --- | --- | --- |
-| ![Language, appearance and alarm defaults](docs/settings-android.png) | ![Makati and BGC streets saved on the device](docs/offline-maps-android.png) | ![Dark alarm screen for SM Mall of Asia](docs/dark-mode-android.png) |
+| Settings | Dark mode |
+| --- | --- |
+| ![Language, appearance and alarm defaults](docs/settings-android.png) | ![Online map and alarm radius at Bonifacio High Street](docs/dark-mode-android.png) |
 
 Open **Settings** to choose a language, switch themes or change the default radius, vibration and repeat options for new alarms.
 
-ParaPo includes a Metro Manila overview. Open **Settings → Offline maps** while connected to download more street detail for a neighborhood. Zoom in to see the extra streets. Deleting a saved region keeps the overview and your bookmarks.
-
-Development builds download regions from Metro. Release builds need the versioned files to be publicly readable on `main`. See the [offline maps guide](docs/guides/maps.md) for coverage and download setup.
-
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See the [data sources and changes](map-regions/README.md).
+Maps load from [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Tile requests reveal the viewed area to the provider. Search and GPS alarms work without internet. If the map fails, select a stop from the list or reconnect and tap **Try again**. See the [map guide](docs/guides/maps.md) for search coverage and data licensing.
 
 ## Saved places and trip history
 
@@ -71,7 +71,7 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 - **Recent searches** lists destinations selected from search. Tap **Clear** to reset the list. It also resets when the app reloads.
 - **Trip History** includes preview and live trips. Filter by status or choose **Repeat trip** to reopen the original alarm settings. Confirm **Clear trip history** to delete completed and cancelled trips while keeping bookmarks and settings.
 
-[SQLite](docs/guides/database.md) stores bookmarks, preferences, trip history and downloaded regions on this device. Trip recovery keeps the active destination and alarm settings without saving a GPS trail.
+[SQLite](docs/guides/database.md) stores bookmarks, preferences and trip history on this device. Trip recovery keeps the active destination and alarm settings without saving a GPS trail.
 
 ## Structure
 
@@ -84,7 +84,7 @@ ParaPo uses React Native CLI, TypeScript, NativeWind 4 and Tailwind CSS 3. Use `
 - `src/theme` defines typography and colors. Both platforms use the Poppins files in `android/app/src/main/assets/fonts`.
 - `src/commute.ts` defines sample destinations and shared commute types.
 - `src/location` connects the trip monitor to native location services.
-- `src/maps` contains MapLibre components, geometry and the bundled map.
+- `src/maps` contains MapLibre components, geometry and the local search index.
 - `src/database` handles SQLite initialization, migrations and repositories.
 - `src/store` restores local data, coordinates writes and holds session state.
 

@@ -37,3 +37,20 @@ export const connection = (current: Point, destination: Point): LineString => ({
   type: 'LineString',
   coordinates: [coordinate(current), coordinate(destination)],
 });
+
+// The national frame includes Batanes, Tawi-Tawi and the western islands.
+// It is a browsing extent, not a political boundary or a land mask.
+export const philippines: [number, number, number, number] = [
+  114, 4.3, 127.5, 21.3,
+];
+export function inside([x, y]: number[], [west, south, east, north]: number[]) {
+  return x >= west && x <= east && y >= south && y <= north;
+}
+export function customStop(point: Point, name: string) {
+  const area = point.latitude.toFixed(6) + ', ' + point.longitude.toFixed(6);
+  return { ...point, name, area, id: 'pin:' + area + ':' + name };
+}
+export function simulatedPoint(place: Point, meters: number): Point {
+  const [longitude, latitude] = circle(place, meters).coordinates[0][60];
+  return { longitude, latitude };
+}

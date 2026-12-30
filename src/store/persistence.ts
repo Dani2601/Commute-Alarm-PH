@@ -75,7 +75,7 @@ export function saveSettings(patch: Partial<Alarm> & { dark?: boolean }) {
 
 export function setBookmark(place: Place, saved: boolean) {
   return persist('bookmark changes', async db => {
-    if (saved) await db.savedPlaces.save(place.id);
+    if (saved) await db.savedPlaces.save(place);
     else await db.savedPlaces.remove(place.id);
     return storageActions.bookmarkSaved({ place, saved });
   });

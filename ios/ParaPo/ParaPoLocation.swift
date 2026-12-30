@@ -15,6 +15,33 @@ private struct Trip: Decodable {
   let filipino: Bool
 }
 
+// A picker lookup must never change the active trip manager or its permissions.
+private final class MapLookup: NSObject, CLLocationManagerDelegate {
+  private let manager = CLLocationManager()
+  private var completion: RCTPromiseResolveBlock?
+
+  func request(_ resolve: @escaping RCTPromiseResolveBlock) {
+    completion = resolve
+    manager.delegate = self
+    manager.desiredAccuracy = kCLLocationAccuracyBest
+    manager.requestLocation()
+  }
+
+  func finish(_ value: Any? = nil) {
+    manager.delegate = nil
+    manager.stopUpdatingLocation()
+    completion?(value)
+    completion = nil
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { finish() }
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    guard let fix = locations.last else { return finish() }
+    finish(["latitude": fix.coordinate.latitude, "longitude": fix.coordinate.longitude,
+            "accuracy": fix.horizontalAccuracy, "timestamp": fix.timestamp.timeIntervalSince1970 * 1000])
+  }
+}
+
 @objc(ParaPoLocation)
 final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   private var manager: CLLocationManager?
@@ -28,6 +55,23 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
 
   override static func requiresMainQueueSetup() -> Bool { true }
   override func supportedEvents() -> [String]! { ["ParaPoFix"] }
+
+  private var lookup: MapLookup?
+
+  @objc func locateOnce(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    DispatchQueue.main.async {
+      self.lookup?.finish()
+      self.lookup = MapLookup()
+      self.lookup?.request(resolve)
+    }
+  }
+
+  @objc func cancelLookup() {
+    DispatchQueue.main.async {
+      self.lookup?.finish()
+      self.lookup = nil
+    }
+  }
 
   @objc func recovery(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     DispatchQueue.main.async {
