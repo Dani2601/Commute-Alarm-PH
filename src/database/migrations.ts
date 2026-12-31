@@ -69,6 +69,19 @@ const migrations: ((execute: Execute) => Promise<void>)[] = [
     // Remove obsolete map downloads only. Saved stops and trips reference destinations.
     await execute('DROP TABLE IF EXISTS map_regions');
   },
+  async execute => {
+    await execute(
+      "ALTER TABLE settings ADD COLUMN sound TEXT NOT NULL DEFAULT 'default'",
+    );
+    await execute(
+      "ALTER TABLE trip_history ADD COLUMN sound TEXT NOT NULL DEFAULT 'default'",
+    );
+    await execute('ALTER TABLE saved_places ADD COLUMN icon TEXT');
+    await execute('ALTER TABLE saved_places ADD COLUMN shortcut TEXT');
+    await execute(
+      'CREATE UNIQUE INDEX shortcut_slot ON saved_places(shortcut)',
+    );
+  },
 ];
 
 export async function migrate(db: Connection) {

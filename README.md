@@ -19,10 +19,14 @@ Start Metro with `npm start`. In another terminal, run `npm run ios` or `npm run
 
 On first launch, choose English or Filipino. You can change the language later in **Settings**. To explore the app without location or notification permissions, try a [trip preview](#preview-a-trip).
 
+## Before a trip
+
+**Trip readiness** on Home checks location services, precise location access, notification permission, battery level and live tracking status. Tap the card for settings guidance. It does not request permissions or start GPS tracking. The status refreshes when you return to Home and every 30 seconds while active. An enabled GPS setting does not guarantee a good signal.
+
 ## Set a commute alarm
 
 1. Tap **Set commute alarm** on Home. Search for **Makati** and choose **Ayala MRT Station**, or open **Pick on map**, select a pin and tap **Use destination**.
-2. Choose **500 m** to see the alert area around the station. Adjust **Vibration** and **Repeat alarm** for this trip.
+2. Choose **500 m** to see the alert area around the station. Or enter a **Custom** radius from 50 to 2,000 whole meters. Tap **Alarm sound** to choose System default, Chime or Pulse. The play button samples the sound. Adjust **Vibration** and **Repeat alarm** for this trip.
 3. Choose **Preview trip** to rehearse the arrival actions or **Start live trip** to use GPS.
 
 Search covers eight sample Philippine destinations and your bookmarked pins. It matches part of a landmark, city or area after a 250 ms pause. Try **mAkAt** for Makati City or **Cubao** for Araneta City. Verify the sample coordinates before traveling.
@@ -61,15 +65,15 @@ Weak GPS and power restrictions can delay alerts. Silent mode, Focus and notific
 | --- | --- |
 | ![Language, appearance and alarm defaults](docs/settings-android.png) | ![Online map and alarm radius at Bonifacio High Street](docs/dark-mode-android.png) |
 
-Open **Settings** to choose a language, switch themes or change the default radius, vibration and repeat options for new alarms.
+Open **Settings** to choose a language, switch themes or change the default radius, alarm sound, vibration and repeat options for new alarms.
 
 Maps load from [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Tile requests reveal the viewed area to the provider. Search and GPS alarms work without internet. If the map fails, select a stop from the list or reconnect and tap **Try again**. See the [map guide](docs/guides/maps.md) for search coverage and data licensing.
 
 ## Saved places and trip history
 
-- **Saved Places** lists destinations you bookmark on the alarm screen. Tap the bookmark again to remove a place. The Home, Work and School shortcuts open fixed examples independently of your bookmarks.
+- **Saved Places** lists destinations you bookmark on the alarm screen. Tap the bookmark again to remove a place. Tap **Edit** next to Quick destinations to customize Home, Work or School. In Saved Places, open the three-dot menu and choose **Edit** to change the name, location, icon or shortcut. Choose **None** to clear the assignment and restore the example.
 - **Recent searches** lists destinations selected from search. Tap **Clear** to reset the list. It also resets when the app reloads.
-- **Trip History** includes preview and live trips. Filter by status or choose **Repeat trip** to reopen the original alarm settings. Confirm **Clear trip history** to delete completed and cancelled trips while keeping bookmarks and settings.
+- **Trip History** includes preview and live trips. Filter by status or choose **Repeat trip** to reopen the original alarm settings. Use the trash icon to delete a single trip after confirmation. Confirm **Clear trip history** to delete completed and cancelled trips while keeping bookmarks and settings.
 
 [SQLite](docs/guides/database.md) stores bookmarks, preferences and trip history on this device. Trip recovery keeps the active destination and alarm settings without saving a GPS trail.
 

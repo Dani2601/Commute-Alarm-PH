@@ -27,18 +27,30 @@ class TripService : Service(), LocationListener {
     val running get() = instance?.active == true
     private var repeatAlert: Runnable? = null
 
-    private fun channel(config: JSONObject) =
-      if (config.getJSONObject("alarm").getBoolean("vibration")) "arrival-vibrate" else "arrival"
+    fun tone(context: Context, sound: String): android.net.Uri =
+      if (sound == "chime" || sound == "pulse")
+        android.net.Uri.parse("android.resource://${context.packageName}/raw/$sound")
+      else android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+
+    private fun channel(config: JSONObject): String {
+      val alarm = config.getJSONObject("alarm")
+      val base = if (alarm.getBoolean("vibration")) "arrival-vibrate" else "arrival"
+      val sound = alarm.optString("sound")
+      return if (sound == "chime" || sound == "pulse") "$base-$sound" else base
+    }
 
     fun alertsEnabled(context: Context, config: String): Boolean {
       val manager = context.getSystemService(NotificationManager::class.java) ?: return false
       if (!manager.areNotificationsEnabled()) return false
       if (Build.VERSION.SDK_INT >= 26) {
         val id = channel(JSONObject(config))
-        val vibrate = id == "arrival-vibrate"
+        val vibrate = id.startsWith("arrival-vibrate")
+        val sound = JSONObject(config).getJSONObject("alarm").optString("sound", "default")
         val name = if (vibrate) "Arrival with vibration" else "Arrival"
-        manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+        manager.createNotificationChannel(NotificationChannel(id, "$name · $sound", NotificationManager.IMPORTANCE_HIGH).apply {
           enableVibration(vibrate)
+          setSound(tone(context, sound), android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
         })
         manager.createNotificationChannel(NotificationChannel(TRACK_CHANNEL, "Live trip", NotificationManager.IMPORTANCE_LOW))
         return manager.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
@@ -88,7 +100,7 @@ class TripService : Service(), LocationListener {
       if (filipino) "Nasa loob ka ng $radius m mula sa babaan." else "Within $radius m of your stop."
     } else if (filipino) "I-tap para buksan ang biyahe." else "Tap to manage tracking."
     if (arrival && Build.VERSION.SDK_INT < 26) {
-      builder.setDefaults(Notification.DEFAULT_SOUND or
+      builder.setSound(tone(this, alarm.optString("sound"))).setDefaults(
         (if (alarm.getBoolean("vibration")) Notification.DEFAULT_VIBRATE else 0))
         .setPriority(Notification.PRIORITY_HIGH)
     }

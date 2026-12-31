@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { EditPlace } from '../features/saved-places/EditPlace';
 import { Welcome } from '../features/onboarding/Welcome';
 import { Recovery } from '../features/trip-monitoring/Recovery';
 import { clearTrip, recoverTrip } from '../location/native';
@@ -123,6 +124,7 @@ function Router() {
           }}
         >
           <Stack.Screen name="Main" component={Main} />
+          <Stack.Screen name="EditPlace" component={EditPlace} />
           <Stack.Screen name="Search" component={Search} />
           <Stack.Screen name="Configure" component={Configure} />
           <Stack.Screen name="Trip" component={Trip} />

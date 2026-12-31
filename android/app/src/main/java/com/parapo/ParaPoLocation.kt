@@ -46,6 +46,33 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
     })
   }
 
+  private var sample: android.media.Ringtone? = null
+
+  @ReactMethod
+  fun previewSound(sound: String) {
+    main.post {
+      sample?.stop()
+      sample = android.media.RingtoneManager.getRingtone(context, TripService.tone(context, sound))
+      sample?.play()
+      val current = sample
+      main.postDelayed({ current?.stop() }, 2500)
+    }
+  }
+
+  @ReactMethod
+  fun readiness(promise: Promise) {
+    val gps = context.getSystemService(LocationManager::class.java)
+    val notifications = context.getSystemService(android.app.NotificationManager::class.java)
+    val battery = context.getSystemService(android.os.BatteryManager::class.java)
+    promise.resolve(Arguments.createMap().apply {
+      putBoolean("gps", gps?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true)
+      putBoolean("precise", context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+      putBoolean("notifications", notifications?.areNotificationsEnabled() == true)
+      putBoolean("running", TripService.running)
+      putInt("battery", battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1)
+    })
+  }
+
   // One foreground reading for the picker. This never starts TripService.
   private var lookup: CancellationSignal? = null
 

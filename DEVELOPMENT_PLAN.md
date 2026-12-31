@@ -8,6 +8,7 @@ Phase 5 uses [online maps](docs/guides/maps.md) with local destination search, p
 4. Add background monitoring, adaptive sampling, native notifications and trip recovery. Complete onboarding and permission recovery, localization, accessibility and appearance. Replace all demo actions before release.
 5. Add MapLibre Native, online tiles from OpenFreeMap and attribution. Verify tile-free arrival alarms.
    - Phase 5.5 supports local search across the Philippines, custom pins and geographic previews.
+   - Phase 5.6 adds trip readiness, custom alarm distances and tones, editable shortcuts and bookmarks, and single-trip deletion.
 6. Validate on physical Android and iOS devices with locked screens, poor signal, low power, denied permissions, fast travel and offline journeys lasting 1–12 hours.
 7. Review privacy and permissions, configure signing, icons and launch screens, and test release builds.
 

@@ -59,6 +59,12 @@ const preview = createSlice({
     tripSaved(state, { payload }: PayloadAction<TripRecord>) {
       state.history.unshift(payload);
     },
+    savedUpdated(state, { payload }: PayloadAction<Place[]>) {
+      state.saved = payload;
+    },
+    tripDeleted(state, { payload }: PayloadAction<number>) {
+      state.history = state.history.filter(trip => trip.id !== payload);
+    },
     historyCleared(state) {
       state.history = [];
     },

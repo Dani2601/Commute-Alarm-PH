@@ -1,3 +1,4 @@
+import * as device from '../src/location/device';
 import React from 'react';
 import { Alert, AppState, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -443,7 +444,7 @@ test('a pending trip write blocks repeated completion and reminder actions', asy
     .spyOn(db.history, 'add')
     .mockImplementationOnce(async trip => {
       await pending;
-      await add(trip);
+      return add(trip);
     });
   await renderPreview();
   await press('School, UP Diliman');
@@ -735,4 +736,96 @@ test('location is opt-in and does not replace a selected stop', async () => {
   await press('Show my location');
   expect(jest.mocked(NativeMap).mock.calls.at(-1)?.[0].position).toEqual(point);
   expect(screen.getByLabelText('Stop name')).toHaveDisplayValue('Cebu City');
+});
+
+test('readiness reports battery and permissions without starting a watch', async () => {
+  jest.mocked(locationWatch).mockClear();
+  jest
+    .spyOn(device, 'readDevice')
+    .mockResolvedValue({
+      gps: true,
+      precise: true,
+      battery: 78,
+      notifications: false,
+      running: false,
+    });
+  const settings = jest
+    .spyOn(device, 'deviceSettings')
+    .mockResolvedValue(undefined);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  expect(await screen.findByText('78%')).toBeVisible();
+  expect(screen.getByText('Notifications off')).toBeVisible();
+  await press('Trip readiness');
+  await alert.mock.calls
+    .at(-1)?.[2]
+    ?.find(a => a.text === 'Open settings')
+    ?.onPress?.();
+  expect(settings).toHaveBeenCalledWith(false);
+  expect(locationWatch).not.toHaveBeenCalled();
+});
+
+test('custom alarm and sound are previewed and saved with a trip independently of defaults', async () => {
+  const sample = jest.spyOn(device, 'playSample').mockImplementation(() => {});
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  await press('School, UP Diliman');
+  const radius = screen.getByLabelText('Custom radius in meters');
+  await fireEvent.changeText(radius, '49');
+  expect(screen.getByText(/Enter 50/)).toBeVisible();
+  await fireEvent.changeText(radius, '750');
+  expect(screen.getByText('Alert within 750 m')).toBeVisible();
+  await press('Alarm sound');
+  await act(async () => {
+    alert.mock.calls
+      .at(-1)?.[2]
+      ?.find(a => a.text === 'Chime')
+      ?.onPress?.();
+  });
+  await press('Preview sound');
+  expect(sample).toHaveBeenCalledWith('chime');
+  await press('Preview trip');
+  await press('End preview');
+  const db = await getDatabase();
+  expect((await db.history.list())[0].alarm).toMatchObject({
+    radius: 750,
+    sound: 'chime',
+  });
+  expect((await db.settings.read()).defaults.radius).toBe(500);
+  await fireEvent.press(screen.getByText('Trip History'));
+  await press('Delete trip UP Diliman');
+  await press('Cancel');
+  expect(await db.history.list()).toHaveLength(1);
+  await press('Delete trip UP Diliman');
+  await press('Delete trip');
+  expect(await db.history.list()).toHaveLength(0);
+});
+
+test('edit a shortcut, change its location and keep the named icon after restart', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await renderPreview();
+  await press('Edit shortcuts');
+  await act(async () => {
+    alert.mock.calls
+      .at(-1)?.[2]
+      ?.find(a => a.text === 'Work')
+      ?.onPress?.();
+  });
+  await press('Change location');
+  await press('Ayala MRT Station');
+  await press('Use destination');
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Office');
+  await press('Icon Heart');
+  await press('Save changes');
+  expect(await screen.findByLabelText('Work, Office')).toBeVisible();
+  await screen.unmount();
+  await render(<App />);
+  await press('Work, Office');
+  expect(screen.getByText('Office')).toBeVisible();
+  const db = await getDatabase();
+  expect((await db.savedPlaces.list())[0]).toMatchObject({
+    icon: 'Heart',
+    shortcut: 'Work',
+    latitude: places[1].latitude,
+  });
 });

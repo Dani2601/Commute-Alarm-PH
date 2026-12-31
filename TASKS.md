@@ -28,18 +28,18 @@
 - [x] Phase 5.5 Support one-time location lookup and retry after map failure
 - [x] Phase 5.6 Test arrival independently of map rendering
 
-Remaining modules
+Phase 5.6 and remaining modules
 
 - [ ] 01 Validate onboarding and accessibility on physical devices
-- [ ] 02 Dashboard live GPS, battery and trip status
+- [x] 02 Dashboard GPS readiness, battery and trip status
 - [ ] 03 Verify production landmark data
-- [ ] 04 Persistent alarm configuration, custom radius and sound tests
+- [x] 04 Persistent alarm configuration, custom radius and sound tests
 - [ ] 05 Validate geographic rendering on physical devices
 - [ ] 06 Validate locked-screen tracking and interruption recovery on physical devices
 - [ ] 07 Measure battery usage on extended trips
 - [ ] 08 Verify release behavior when connectivity is lost during travel
-- [ ] 09 Saved place editing and custom icons
+- [x] 09 Saved place editing and custom icons
 - [ ] 10 Validate notification delivery under device sound and power restrictions
-- [ ] 11 Delete individual trips
-- [ ] 12 Device readiness checks and recovery guidance
+- [x] 11 Delete individual trips
+- [x] 12 Device readiness checks and recovery guidance
 - [ ] 13 Review translations, units, privacy and data management

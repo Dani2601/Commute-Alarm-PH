@@ -1,6 +1,8 @@
 # SQLite foundation
 
-ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and live and preview trip outcomes persist across launches. Search recents are session-only. Native trip recovery uses private Android SharedPreferences or iOS UserDefaults for the destination, alarm and arrival flag. No GPS samples are persisted. Home, Work and School remain fixed shortcuts independent of bookmarks.
+ParaPo opens the app-local `parapo.sqlite` database at startup. Only the sample catalog and default preferences are initialized. Search reads from this catalog. Bookmarks, settings and live and preview trip outcomes persist across launches. Search recents are session-only. Native trip recovery uses private Android SharedPreferences or iOS UserDefaults for the destination, alarm and arrival flag. No GPS samples are persisted. Home, Work and School use example destinations until a saved place is assigned.
+
+Version 5 adds sound choices to settings and trip history, plus icons and unique shortcut assignments to saved places. Edited names use separate pins so historical stops and catalog names stay unchanged. Individual deletion uses the trip row ID.
 
 Version 3 added optional map storage. Version 4 drops only the obsolete `map_regions` table. SQLite may reuse freed space later.
 
@@ -34,7 +36,7 @@ After pulling this branch, run `npm ci`, run `cd ios && pod install && cd ..` fo
 - **End preview** or **End trip** records a cancellation and **I'm Here** records a completion. Each retains the starting alarm even after a closer reminder. Back navigation leaves the trip without a history entry. **Clear trip history** removes all records after confirmation, regardless of the active filter.
 - The file lives in the Android app database directory or the iOS app Library directory. No external storage permissions are required. There is no application-level encryption. Do not store raw GPS traces.
 - The database contains `destinations`, `saved_places`, `settings` and `trip_history`. Stable destination IDs are independent of display names. Alarm radii use meters. Timestamps use Unix milliseconds. Each trip stores its original alarm values.
-- Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/remove`, `settings.read/update` and `history.list/add/clear` through the service. Keep SQL out of screens and Redux reducers.
+- Use `destinations.list()`, `destinations.search(query)`, `savedPlaces.list/save/edit/remove`, `settings.read/update` and `history.list/add/remove/clear` through the service. Keep SQL out of screens and Redux reducers.
 
 ## Migrations
 
@@ -56,7 +58,7 @@ SELECT count(*) FROM saved_places;
 SELECT count(*) FROM trip_history;
 ```
 
-Expect version 4, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.
+Expect version 5, integrity result `ok`, no foreign key violations and row counts of 8, 1, 0 and 0 respectively.
 
 ## Custom map stops
 

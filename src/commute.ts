@@ -57,10 +57,22 @@ export const places = [
     area: 'Intramuros, Manila',
   },
 ];
-export type Place = (typeof places)[number];
-export type Alarm = { radius: number; vibration: boolean; repeat: boolean };
+export const slots = ['Home', 'Work', 'School'] as const;
+export type Shortcut = (typeof slots)[number];
+export type Place = (typeof places)[number] & {
+  icon?: Shortcut | 'Heart' | 'Star';
+  shortcut?: Shortcut;
+};
+export type Sound = 'default' | 'chime' | 'pulse';
+export type Alarm = {
+  sound?: Sound;
+  radius: number;
+  vibration: boolean;
+  repeat: boolean;
+};
 export const defaults: Alarm = { radius: 500, vibration: true, repeat: false };
 export type TripRecord = {
+  id?: number;
   place: Place;
   alarm: Alarm;
   status: 'Completed' | 'Cancelled';

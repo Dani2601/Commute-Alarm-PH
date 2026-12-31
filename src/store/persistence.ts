@@ -83,8 +83,8 @@ export function setBookmark(place: Place, saved: boolean) {
 
 export function recordTrip(trip: TripRecord) {
   return persist('trip', async db => {
-    await db.history.add(trip);
-    return storageActions.tripSaved(trip);
+    const id = await db.history.add(trip);
+    return storageActions.tripSaved({ ...trip, id });
   });
 }
 
@@ -92,3 +92,19 @@ export const clearHistory = persist('history changes', async db => {
   await db.history.clear();
   return storageActions.historyCleared();
 });
+
+export function editBookmark(
+  previousId: string | undefined,
+  destination: Place,
+) {
+  return persist('bookmark changes', async db => {
+    await db.savedPlaces.edit(previousId, destination);
+    return storageActions.savedUpdated(await db.savedPlaces.list());
+  });
+}
+export function deleteTrip(id: number) {
+  return persist('history changes', async db => {
+    await db.history.remove(id);
+    return storageActions.tripDeleted(id);
+  });
+}

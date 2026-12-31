@@ -16,6 +16,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8C00808CB99D9E60636A4763 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		8DAAAC006E0D667A2BD2C107 /* Poppins-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52E417FA2F33D0E1818F5E52 /* Poppins-Regular.ttf */; };
+		AA0000000000000000000001 /* pulse.wav in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000001 /* pulse.wav */; };
+		AA0000000000000000000000 /* chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000000 /* chime.wav */; };
 		9CF51C99E4CDDBFA2794BC7F /* Poppins-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7606E2FCAF4701CB43097D7D /* Poppins-SemiBold.ttf */; };
 		A00300000000000000000001 /* ParaPoLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000000 /* ParaPoLocation.swift */; };
 		A00300000000000000000003 /* ParaPoLocationBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = A00300000000000000000002 /* ParaPoLocationBridge.m */; };
@@ -29,6 +31,8 @@
 		3B4392A12AC88292D35C810B /* Pods-ParaPo.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ParaPo.debug.xcconfig"; path = "Target Support Files/Pods-ParaPo/Pods-ParaPo.debug.xcconfig"; sourceTree = "<group>"; };
 		50D198CB1FCEA55426B05DD9 /* Poppins-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Poppins-Bold.ttf"; sourceTree = "<group>"; };
 		52E417FA2F33D0E1818F5E52 /* Poppins-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Poppins-Regular.ttf"; sourceTree = "<group>"; };
+		BB0000000000000000000001 /* pulse.wav */ = {isa = PBXFileReference; includeInIndex = 1; path = "../android/app/src/main/res/raw/pulse.wav"; sourceTree = SOURCE_ROOT; };
+		BB0000000000000000000000 /* chime.wav */ = {isa = PBXFileReference; includeInIndex = 1; path = "../android/app/src/main/res/raw/chime.wav"; sourceTree = SOURCE_ROOT; };
 		5709B34CF0A7D63546082F79 /* Pods-ParaPo.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ParaPo.release.xcconfig"; path = "Target Support Files/Pods-ParaPo/Pods-ParaPo.release.xcconfig"; sourceTree = "<group>"; };
 		585FBCFACC809E5DA0B0A454 /* Poppins-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Poppins-Medium.ttf"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-ParaPo.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-ParaPo.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -113,6 +117,8 @@
 				50D198CB1FCEA55426B05DD9 /* Poppins-Bold.ttf */,
 				585FBCFACC809E5DA0B0A454 /* Poppins-Medium.ttf */,
 				52E417FA2F33D0E1818F5E52 /* Poppins-Regular.ttf */,
+				BB0000000000000000000001 /* pulse.wav */,
+				BB0000000000000000000000 /* chime.wav */,
 				7606E2FCAF4701CB43097D7D /* Poppins-SemiBold.ttf */,
 			);
 			name = Fonts;
@@ -200,6 +206,8 @@
 				3E771594B3E3438A9CF6313F /* Poppins-Bold.ttf in Resources */,
 				55400DBD929F4D8DCE84ED4F /* Poppins-Medium.ttf in Resources */,
 				8DAAAC006E0D667A2BD2C107 /* Poppins-Regular.ttf in Resources */,
+				AA0000000000000000000001 /* pulse.wav in Resources */,
+				AA0000000000000000000000 /* chime.wav in Resources */,
 				9CF51C99E4CDDBFA2794BC7F /* Poppins-SemiBold.ttf in Resources */,
 				8C00808CB99D9E60636A4763 /* PrivacyInfo.xcprivacy in Resources */,
 			);
