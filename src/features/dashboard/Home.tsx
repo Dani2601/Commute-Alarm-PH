@@ -3,7 +3,8 @@ import React from 'react';
 import { Text, Pressable, View } from 'react-native';
 import { AlarmClock } from 'lucide-react-native';
 import { Page, Button, Places, BrandHeader } from '../../components/ui';
-import { Shortcuts } from '../../components/Shortcuts';
+import { Readiness } from './Readiness';
+import { Shortcuts, EditShortcuts } from '../../components/Shortcuts';
 import { Jeepney } from '../../components/Jeepney';
 
 import { usePreview } from '../../store';
@@ -23,10 +24,14 @@ export function Home() {
         title={t('Set commute alarm')}
         onPress={() => nav.navigate('Search')}
       />
+      <Readiness />
       <View className="gap-2.5">
-        <Text className="font-poppins-bold text-[18px] text-ink">
-          {t('Quick destinations')}
-        </Text>
+        <View className="flex-row items-center justify-between">
+          <Text className="font-poppins-bold text-[18px] text-ink">
+            {t('Quick destinations')}
+          </Text>
+          <EditShortcuts />
+        </View>
         <Shortcuts />
       </View>
       <View className="gap-2.5">

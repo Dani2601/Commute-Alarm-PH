@@ -188,6 +188,40 @@ const filipino: Record<string, string> = {
   'Current location': 'Lokasyon mo',
   'Map unavailable. You can still choose a stop and use GPS alerts.':
     'Hindi mabuksan ang mapa. Maaari pa ring pumili ng babaan at gumamit ng GPS.',
+  'Trip readiness': 'Handa sa biyahe',
+  'Enable location services, precise location and notifications for live alerts. Start a live trip to request access.':
+    'I-on ang lokasyon, eksaktong lokasyon at mga abiso. Magsimula ng live na biyahe para humingi ng pahintulot.',
+  'GPS off': 'Naka-off ang GPS',
+  'Precise location needed': 'Kailangan ang eksaktong lokasyon',
+  'GPS enabled': 'Naka-on ang GPS',
+  'Notifications on': 'Naka-on ang mga abiso',
+  'Notifications off': 'Naka-off ang mga abiso',
+  'No active trip': 'Walang biyahe',
+  'Device status unavailable': 'Hindi mabasa ang kalagayan ng telepono',
+  'Custom radius in meters': 'Sariling distansya sa metro',
+  Custom: 'Iba pa',
+  'Enter 50 to 2000 meters. The previous radius still applies.':
+    'Maglagay ng 50 hanggang 2000 metro. Gamit pa rin ang dating distansya.',
+  'Alarm sound': 'Tunog ng alarma',
+  'System default': 'Tunog ng telepono',
+  Chime: 'Kampana',
+  Pulse: 'Tibok',
+  'Preview sound': 'Pakinggan ang tunog',
+  'Edit saved place': 'Baguhin ang naka-save na lugar',
+  'Change location': 'Palitan ang lokasyon',
+  Name: 'Pangalan',
+  Icon: 'Simbolo',
+  Heart: 'Puso',
+  Star: 'Bituin',
+  'Quick destination': 'Mabilis na babaan',
+  None: 'Wala',
+  'Save changes': 'I-save ang mga pagbabago',
+  'Edit shortcuts': 'Baguhin ang mga shortcut',
+  Edit: 'Baguhin',
+  'Delete trip': 'Burahin ang biyahe',
+  'Delete this trip?': 'Burahin ang biyaheng ito?',
+  'Your saved places won’t change.':
+    'Hindi magbabago ang mga naka-save na lugar.',
 };
 export const translate = (enabled: boolean) => (text: string) =>
   enabled ? filipino[text] ?? text : text;

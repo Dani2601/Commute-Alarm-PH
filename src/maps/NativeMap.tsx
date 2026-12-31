@@ -67,11 +67,14 @@ export function NativeMap({
     [place, radius],
   );
   const frame = useMemo(() => {
-    if (!ring) return philippines;
+    if (!ring)
+      return place && !drop
+        ? bounds(circle(place, 300).coordinates[0])
+        : philippines;
     const points = [...ring.coordinates[0]];
     if (current) points.push(coordinate(current));
     return bounds(points);
-  }, [ring, current]);
+  }, [ring, current, place, drop]);
   const [view, setView] = useState<{
     bounds: typeof philippines;
     zoom: number;

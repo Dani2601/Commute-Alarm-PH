@@ -1,3 +1,5 @@
+import AVFoundation
+import AudioToolbox
 import CoreLocation
 import React
 import UIKit
@@ -7,6 +9,7 @@ private struct Trip: Decodable {
   struct Place: Decodable { let latitude, longitude: Double }
   struct Alarm: Decodable {
     let radius: Int
+    let sound: String?
     let vibration: Bool
     let `repeat`: Bool
   }
@@ -55,6 +58,38 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
 
   override static func requiresMainQueueSetup() -> Bool { true }
   override func supportedEvents() -> [String]! { ["ParaPoFix"] }
+
+  private var previewPlayer: AVAudioPlayer?
+  @objc func previewSound(_ sound: String) {
+    DispatchQueue.main.async {
+      self.previewPlayer?.stop()
+      if sound == "default" {
+        AudioServicesPlaySystemSound(1007)
+      } else if ["chime", "pulse"].contains(sound),
+                let url = Bundle.main.url(forResource: sound, withExtension: "wav") {
+        self.previewPlayer = try? AVAudioPlayer(contentsOf: url)
+        self.previewPlayer?.play()
+      }
+    }
+  }
+
+  @objc func readiness(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+    center.getNotificationSettings { settings in
+      let enabled = CLLocationManager.locationServicesEnabled()
+      DispatchQueue.main.async {
+        let device = UIDevice.current
+        let previous = device.isBatteryMonitoringEnabled
+        device.isBatteryMonitoringEnabled = true
+        let level = device.batteryLevel
+        device.isBatteryMonitoringEnabled = previous
+        let check = CLLocationManager()
+        let granted = [.authorizedAlways, .authorizedWhenInUse].contains(check.authorizationStatus)
+        resolve(["gps": enabled, "precise": granted && check.accuracyAuthorization == .fullAccuracy,
+                 "notifications": settings.authorizationStatus == .authorized && settings.alertSetting == .enabled,
+                 "battery": Int((level * 100).rounded()), "running": self.tracking])
+      }
+    }
+  }
 
   private var lookup: MapLookup?
 
@@ -216,7 +251,11 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
       content.body = trip.filipino
         ? "Nasa loob ka ng \(trip.alarm.radius) m mula sa babaan."
         : "Within \(trip.alarm.radius) m of your stop."
-      content.sound = .default
+      if let sound = trip.alarm.sound, ["chime", "pulse"].contains(sound) {
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound + ".wav"))
+      } else {
+        content.sound = .default
+      }
       if trip.alarm.vibration && UIApplication.shared.applicationState == .active {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
       }

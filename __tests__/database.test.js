@@ -7,6 +7,11 @@ const { places, defaults } = require('../src/commute');
 const { createDatabaseService } = require('../src/database/service');
 
 let dir, file, db, connect, getDatabase;
+const undoV5 = `DROP INDEX shortcut_slot;
+ALTER TABLE saved_places DROP COLUMN shortcut;
+ALTER TABLE saved_places DROP COLUMN icon;
+ALTER TABLE trip_history DROP COLUMN sound;
+ALTER TABLE settings DROP COLUMN sound;`;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'parapo-'));
   file = join(dir, 'test.sqlite');
@@ -32,7 +37,7 @@ test('concurrent startup seeds one catalog and no demo activity', async () => {
   expect(await a.settings.read()).toEqual({ dark: false, defaults });
   expect(await a.savedPlaces.list()).toEqual([]);
   expect(await a.history.list()).toEqual([]);
-  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(4);
+  expect(db.prepare('PRAGMA user_version').get().user_version).toBe(5);
 });
 
 test('a restart preserves bookmarks, preferences and ordered trip snapshots', async () => {
@@ -56,7 +61,10 @@ test('a restart preserves bookmarks, preferences and ordered trip snapshots', as
   expect(await next.destinations.list()).toEqual(places);
   expect(await next.savedPlaces.list()).toEqual([place]);
   expect(await next.settings.read()).toEqual({ dark: true, defaults: alarm });
-  expect(await next.history.list()).toEqual([cancelled, trip]);
+  expect(await next.history.list()).toEqual([
+    { ...cancelled, id: 2 },
+    { ...trip, id: 1 },
+  ]);
   await next.savedPlaces.remove(place.id);
   expect(await next.savedPlaces.list()).toEqual([]);
   expect(await next.history.list()).toHaveLength(2);
@@ -127,7 +135,9 @@ test('search reads the catalog and matches literal fragments in name, area and c
 test('version 1 upgrades keep existing preferences and remember the onboarding choice', async () => {
   const first = await getDatabase();
   await first.settings.update(true, defaults);
-  db.exec('ALTER TABLE settings DROP COLUMN language; PRAGMA user_version=1');
+  db.exec(
+    undoV5 + 'ALTER TABLE settings DROP COLUMN language; PRAGMA user_version=1',
+  );
   db.close();
   const next = await createDatabaseService(connect)();
   expect(await next.settings.read()).toEqual({ dark: true, defaults });
@@ -143,7 +153,8 @@ test('version 3 upgrade removes downloaded maps and keeps rider data', async () 
   await original.profile.save('fil');
   await original.savedPlaces.save(places[1].id);
   db.exec(
-    "CREATE TABLE map_regions (id TEXT PRIMARY KEY,bytes INTEGER,saved_at INTEGER,geojson TEXT); INSERT INTO map_regions VALUES ('cebu',2,1,'{}'); PRAGMA user_version=3",
+    undoV5 +
+      "CREATE TABLE map_regions (id TEXT PRIMARY KEY,bytes INTEGER,saved_at INTEGER,geojson TEXT); INSERT INTO map_regions VALUES ('cebu',2,1,'{}'); PRAGMA user_version=3",
   );
   db.close();
   const next = await createDatabaseService(connect)();
@@ -188,4 +199,33 @@ test('custom pins survive restart and are pruned only after the last reference',
     endedAt: 43,
   });
   expect((await next.history.list())[0].place).toEqual(pin);
+});
+
+test('shortcut reassignment and individual deletion preserve other saved places and same-time trips', async () => {
+  const repo = await getDatabase();
+  const alarm = { ...defaults, radius: 750, sound: 'pulse' };
+  await repo.settings.update(true, alarm);
+  await repo.savedPlaces.edit(undefined, {
+    ...places[0],
+    icon: 'Star',
+    shortcut: 'Home',
+  });
+  await repo.savedPlaces.edit(undefined, {
+    ...places[1],
+    icon: 'Heart',
+    shortcut: 'Home',
+  });
+  const trip = { place: places[0], alarm, status: 'Completed', endedAt: 1 };
+  const first = await repo.history.add(trip);
+  const second = await repo.history.add(trip);
+  await repo.history.remove(first);
+  db.close();
+  const next = await createDatabaseService(connect)();
+  expect(await next.history.list()).toEqual([{ ...trip, id: second }]);
+  expect((await next.settings.read()).defaults).toEqual(alarm);
+  const saved = await next.savedPlaces.list();
+  expect(saved).toHaveLength(2);
+  expect(saved.filter(p => p.shortcut)).toEqual([
+    { ...places[1], icon: 'Heart', shortcut: 'Home' },
+  ]);
 });

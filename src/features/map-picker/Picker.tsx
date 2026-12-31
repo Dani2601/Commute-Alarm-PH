@@ -11,10 +11,12 @@ import type { Point } from '../../location/distance';
 import { TripMap } from '../../maps/TripMap';
 
 export function Picker({
+  editing = false,
   places,
   select,
   close,
 }: {
+  editing?: boolean;
   places: Place[];
   select: (place: Place) => void;
   close: () => void;
@@ -56,7 +58,7 @@ export function Picker({
       {destination && (
         <>
           <View className="gap-1 rounded-panel bg-surface p-4">
-            {custom ? (
+            {custom && !editing ? (
               <TextInput
                 className="font-poppins-semi text-ink text-lg min-h-12 border-b border-divider"
                 accessibilityLabel={t('Stop name')}
@@ -77,23 +79,29 @@ export function Picker({
                   onPress={() => select(destination)}
                 />
               </View>
-              <View className="grow basis-[110px]">
-                <Button
-                  title={t(bookmarked ? 'Saved' : 'Save place')}
-                  disabled={saving || bookmarked}
-                  secondary
-                  onPress={async () => {
-                    setSaving(true);
-                    await dispatch(setBookmark(destination, true));
-                    setSaving(false);
-                  }}
-                />
-              </View>
+              {!editing && (
+                <View className="grow basis-[110px]">
+                  <Button
+                    title={t(bookmarked ? 'Saved' : 'Save place')}
+                    disabled={saving || bookmarked}
+                    secondary
+                    onPress={async () => {
+                      setSaving(true);
+                      await dispatch(setBookmark(destination, true));
+                      setSaving(false);
+                    }}
+                  />
+                </View>
+              )}
             </View>
           </View>
         </>
       )}
-      <Button title={t('Back to list')} secondary onPress={close} />
+      <Button
+        title={t(editing ? 'Cancel' : 'Back to list')}
+        secondary
+        onPress={close}
+      />
       <Text className={heading}>{t('Choose a stop')}</Text>
       <View className="flex-row flex-wrap gap-2">
         {places.map(place => (

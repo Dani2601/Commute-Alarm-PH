@@ -1,3 +1,4 @@
+import { placeIcons } from './placeIcons';
 import { useText } from '../language';
 import React, { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, Switch } from 'react-native';
@@ -178,7 +179,10 @@ export function Places({
             }
           >
             <View className={iconBox + ' bg-tint'}>
-              <Icon size={21} color={c.accent} />
+              {React.createElement(p.icon ? placeIcons[p.icon] : Icon, {
+                size: 21,
+                color: c.accent,
+              })}
             </View>
             <View className="flex-1">
               <Text className="font-poppins-semi text-[15px] text-ink">

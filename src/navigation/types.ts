@@ -10,6 +10,7 @@ export type Tabs = {
 export type Routes = {
   Main: NavigatorScreenParams<Tabs> | undefined;
   Search: undefined;
+  EditPlace: { place: Place; slot?: import('../commute').Shortcut };
   Configure: { place: Place; alarm?: Alarm };
   Recovery: { place: Place; alarm: Alarm; originalAlarm?: Alarm };
   Live: { place: Place; alarm: Alarm; originalAlarm?: Alarm };

@@ -1,11 +1,12 @@
 import { useText } from '../language';
 import React from 'react';
-import { Text, Pressable, View } from 'react-native';
+import { Platform, Alert, Text, Pressable, View } from 'react-native';
 import { BriefcaseBusiness, GraduationCap, House } from 'lucide-react-native';
 import { iconBox } from './ui';
 
 import { blue } from '../theme';
-import { places } from '../store';
+import { placeIcons } from './placeIcons';
+import { places, usePreview } from '../store';
 import { useNav } from '../navigation/types';
 
 const shortcuts = [
@@ -30,13 +31,55 @@ const shortcuts = [
     bg: 'bg-[#FFF2D6]',
     place: places[2],
   },
-];
+] as const;
+function useShortcuts() {
+  const saved = usePreview(s => s.saved);
+  return shortcuts.map(item => {
+    const assigned = saved.find(p => p.shortcut === item.title);
+    return {
+      ...item,
+      place: assigned ?? item.place,
+      custom: !!assigned,
+      icon: assigned?.icon ? placeIcons[assigned.icon] : item.icon,
+    };
+  });
+}
+export function EditShortcuts() {
+  const t = useText(),
+    nav = useNav(),
+    items = useShortcuts();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('Edit shortcuts')}
+      className="min-h-11 justify-center px-2"
+      onPress={() =>
+        Alert.alert(
+          t('Edit shortcuts'),
+          undefined,
+          [
+            ...items.map(({ title, place }) => ({
+              text: t(title),
+              onPress: () => nav.navigate('EditPlace', { place, slot: title }),
+            })),
+            ...(Platform.OS === 'ios'
+              ? [{ text: t('Cancel'), style: 'cancel' as const }]
+              : []),
+          ],
+          { cancelable: true },
+        )
+      }
+    >
+      <Text className="font-poppins-semi text-accent">{t('Edit')}</Text>
+    </Pressable>
+  );
+}
 export function Shortcuts() {
   const t = useText();
   const nav = useNav();
   return (
     <View className="flex-row items-center gap-2">
-      {shortcuts.map(({ title, icon: Icon, color, bg, place }) => (
+      {useShortcuts().map(({ title, icon: Icon, color, bg, place, custom }) => (
         <Pressable
           key={t(title)}
           accessibilityRole="button"
@@ -51,7 +94,9 @@ export function Shortcuts() {
             {t(title)}
           </Text>
           <Text className="font-poppins text-center text-[12px] text-muted">
-            {title === 'Work' ? 'BGC' : place.name}
+            {title === 'Work' && place.id === places[5].id && !custom
+              ? 'BGC'
+              : place.name}
           </Text>
         </Pressable>
       ))}

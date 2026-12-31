@@ -1,7 +1,15 @@
 import { useText } from '../../language';
 import React, { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { MapPin, Clock, Target, Repeat, Check, X } from 'lucide-react-native';
+import { Modal, Alert, Pressable, Text, View } from 'react-native';
+import {
+  Trash2,
+  MapPin,
+  Clock,
+  Target,
+  Repeat,
+  Check,
+  X,
+} from 'lucide-react-native';
 import {
   BrandHeader,
   Page,
@@ -10,7 +18,7 @@ import {
   iconBox,
 } from '../../components/ui';
 import { useNav } from '../../navigation/types';
-import { clearHistory } from '../../store/persistence';
+import { clearHistory, deleteTrip } from '../../store/persistence';
 import { TripRecord, usePreview, useAppDispatch } from '../../store';
 import { useColors } from '../../theme';
 import { distance } from '../commute-alarm/Preferences';
@@ -26,6 +34,8 @@ function dayLabel(time: number) {
 
 function TripCard({ trip }: { trip: TripRecord }) {
   const t = useText();
+  const dispatch = useAppDispatch();
+  const [confirm, show] = useState(false);
   const { place, alarm, status, endedAt } = trip;
   const nav = useNav(),
     c = useColors();
@@ -64,7 +74,59 @@ function TripCard({ trip }: { trip: TripRecord }) {
             </View>
           </View>
         </View>
+        {trip.id !== undefined && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Delete trip') + ' ' + place.name}
+            className="w-11 h-11 items-center justify-center"
+            onPress={() => show(true)}
+          >
+            <Trash2 size={20} color={c.muted} />
+          </Pressable>
+        )}
       </View>
+      {confirm && (
+        <Modal
+          transparent
+          visible
+          animationType="slide"
+          onRequestClose={() => show(false)}
+        >
+          <View className="flex-1 justify-end bg-black/40">
+            <View className="items-center rounded-t-3xl bg-surface gap-3 px-5 pt-6 pb-12">
+              <Trash2 color="#DC2626" size={28} />
+              <Text className={heading}>{t('Delete this trip?')}</Text>
+              <Text className="font-poppins-semi text-ink">{place.name}</Text>
+              <Text className="font-poppins text-muted">
+                {t('Your saved places won’t change.')}
+              </Text>
+              <View className="flex-row gap-3">
+                <Pressable
+                  accessibilityRole="button"
+                  className="flex-1 items-center justify-center min-h-12 bg-canvas rounded-control"
+                  onPress={() => show(false)}
+                >
+                  <Text className="font-poppins-semi text-ink">
+                    {t('Cancel')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  className="flex-1 items-center justify-center min-h-12 bg-red-600 rounded-control"
+                  onPress={() => {
+                    show(false);
+                    return dispatch(deleteTrip(trip.id!));
+                  }}
+                >
+                  <Text className="font-poppins-semi text-white">
+                    {t('Delete trip')}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
       <View className="flex-row flex-wrap items-center justify-around border-t-hairline border-divider">
         <View className="flex-row items-center gap-2">
           <View
@@ -154,7 +216,7 @@ export function History() {
       {trips.map((trip, i) => {
         const day = dayLabel(trip.endedAt);
         return (
-          <React.Fragment key={trip.endedAt + '-' + i}>
+          <React.Fragment key={trip.id ?? trip.endedAt + '-' + i}>
             {(!i || dayLabel(trips[i - 1].endedAt) !== day) && (
               <Text className={heading}>{t(day)}</Text>
             )}

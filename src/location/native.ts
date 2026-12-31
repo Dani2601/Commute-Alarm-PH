@@ -26,6 +26,8 @@ export function clearTrip() {
 function validAlarm(alarm: Routes['Live']['alarm']) {
   return (
     Number.isInteger(alarm?.radius) &&
+    (alarm.sound === undefined ||
+      ['default', 'chime', 'pulse'].includes(alarm.sound)) &&
     alarm.radius >= 50 &&
     alarm.radius <= 2000 &&
     typeof alarm.repeat === 'boolean' &&

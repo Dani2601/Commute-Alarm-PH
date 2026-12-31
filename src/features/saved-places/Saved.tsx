@@ -12,7 +12,7 @@ import {
   heading,
   pageTitle,
 } from '../../components/ui';
-import { Shortcuts } from '../../components/Shortcuts';
+import { Shortcuts, EditShortcuts } from '../../components/Shortcuts';
 import { EmptyState } from '../../components/EmptyState';
 
 import { useNav } from '../../navigation/types';
@@ -39,7 +39,10 @@ export function Saved() {
           <Plus size={24} color="white" />
         </Pressable>
       </View>
-      <Text className={heading}>{t('Shortcuts')}</Text>
+      <View className="flex-row justify-between items-center">
+        <Text className={heading}>{t('Shortcuts')}</Text>
+        <EditShortcuts />
+      </View>
       <Shortcuts />
       {saved.length ? (
         <>
@@ -54,6 +57,10 @@ export function Saved() {
                 className="h-11 w-11 items-center justify-center active:opacity-60"
                 onPress={() =>
                   Alert.alert(p.name, p.area, [
+                    {
+                      text: t('Edit'),
+                      onPress: () => nav.navigate('EditPlace', { place: p }),
+                    },
                     { text: t('Cancel'), style: 'cancel' },
                     {
                       text: t('Remove from saved'),
