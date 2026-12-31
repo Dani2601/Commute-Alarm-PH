@@ -59,6 +59,8 @@ The blue dot shows your latest valid GPS position. Distance is measured in a str
 
 Weak GPS and power restrictions can delay alerts. Silent mode, Focus and notification settings can suppress sound. Force-stopping the app stops tracking. See the [live alerts guide](docs/guides/location.md) for platform behavior and GPS simulation.
 
+Development builds include [Trip diagnostics and field testing](docs/guides/field-testing.md) below the live trip and arrival controls. Shared reports exclude coordinates and stop names.
+
 ## Settings and maps
 
 | Settings | Dark mode |

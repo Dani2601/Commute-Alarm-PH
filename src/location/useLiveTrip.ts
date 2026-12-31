@@ -6,7 +6,18 @@ import { usePreview } from '../store';
 import { monitor, type Reading } from './monitor';
 import { locationWatch, recoverTrip } from './native';
 
+const diagnostics: typeof import('./diagnostics') | undefined = __DEV__
+  ? require('./diagnostics')
+  : undefined;
+
 export function useLiveTrip(params: Routes['Live'], paused: boolean) {
+  const [metrics] = useState(() => diagnostics?.begin());
+  useEffect(() => {
+    if (metrics)
+      diagnostics?.deviceSample().then(sample => {
+        metrics.batteryStart = sample.battery;
+      });
+  }, [metrics]);
   const focused = useIsFocused();
   const filipino = usePreview(s => s.language === 'fil');
   const config = JSON.stringify({ ...params, filipino });
@@ -22,12 +33,10 @@ export function useLiveTrip(params: Routes['Live'], paused: boolean) {
     }
     const watch = locationWatch(!requested.current, config);
     requested.current = true;
-    const tracker = monitor(
-      params.place,
-      params.alarm.radius,
-      watch,
-      setReading,
-    );
+    const tracker = monitor(params.place, params.alarm.radius, watch, next => {
+      if (metrics) diagnostics?.record(metrics, next);
+      setReading(next);
+    });
 
     // Native monitoring continues while JS sleeps. Reconcile a missed arrival on return.
     const subscription = AppState.addEventListener('change', state => {
@@ -56,8 +65,9 @@ export function useLiveTrip(params: Routes['Live'], paused: boolean) {
       subscription.remove();
       tracker.close();
     };
-  }, [running, params, config, attempt]);
+  }, [running, params, config, attempt, metrics]);
   return {
+    metrics,
     reading,
     running: running && active,
     retry: () => {

@@ -189,6 +189,9 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
       event["latitude"] = fix.coordinate.latitude
       event["longitude"] = fix.coordinate.longitude
       event["accuracy"] = fix.horizontalAccuracy
+      #if DEBUG
+      if fix.speed >= 0 { event["speed"] = fix.speed }
+      #endif
       event["timestamp"] = fix.timestamp.timeIntervalSince1970 * 1000
       event["lowBattery"] = low
     }

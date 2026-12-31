@@ -159,3 +159,32 @@ test('an older recovery response cannot override newer fixes or permission error
   expect(update).toHaveBeenLastCalledWith({ status: 'notifications' });
   close();
 });
+
+test.each([
+  ['walking', 1.5],
+  ['bus', 10],
+  ['MRT', 25],
+] as const)(
+  'a %s approach arrives once after clearing GPS uncertainty',
+  (_, speed) => {
+    const { send, update, close } = watch();
+    for (let second = 0; second <= 30; second++) {
+      const meters = 100 + (15 - second) * speed;
+      jest.advanceTimersByTime(1000);
+      send({
+        ...fix,
+        latitude: meters / 111195,
+        accuracy: 5,
+        timestamp: Date.now(),
+      });
+      if (second <= 15)
+        expect(update).toHaveBeenLastCalledWith(
+          expect.objectContaining({ status: 'active' }),
+        );
+    }
+    expect(
+      update.mock.calls.filter(([reading]) => reading.status === 'arrived'),
+    ).toHaveLength(1);
+    close();
+  },
+);

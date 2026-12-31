@@ -64,12 +64,19 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
     val gps = context.getSystemService(LocationManager::class.java)
     val notifications = context.getSystemService(android.app.NotificationManager::class.java)
     val battery = context.getSystemService(android.os.BatteryManager::class.java)
+    // Match the level used by TripService, including simulated low-battery tests.
+    val level = if (BuildConfig.DEBUG) {
+      val state = context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+      val value = state?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+      val scale = state?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) ?: 100
+      if (value >= 0 && scale > 0) value * 100 / scale else null
+    } else null
     promise.resolve(Arguments.createMap().apply {
       putBoolean("gps", gps?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true)
       putBoolean("precise", context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
       putBoolean("notifications", notifications?.areNotificationsEnabled() == true)
       putBoolean("running", TripService.running)
-      putInt("battery", battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1)
+      putInt("battery", level ?: battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1)
     })
   }
 

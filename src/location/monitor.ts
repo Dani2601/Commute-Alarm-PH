@@ -8,7 +8,12 @@ export type Problem =
   | 'disabled'
   | 'unavailable';
 export type LocationEvent =
-  | ({ status: 'fix'; interval?: number; lowBattery?: boolean } & Fix)
+  | ({
+      status: 'fix';
+      speed?: number;
+      interval?: number;
+      lowBattery?: boolean;
+    } & Fix)
   | { status: 'waiting' | 'weak' | 'arrived' | Problem };
 export type Reading =
   | { status: 'waiting' | 'weak' | 'stale' | 'arrived' | Problem }
@@ -18,6 +23,8 @@ export type Reading =
       accuracy: number;
       lowBattery?: boolean;
       position: Point;
+      timestamp?: number;
+      speedKmh?: number;
     };
 export type Watch = (receive: (event: LocationEvent) => void) => () => void;
 export const freshnessMs = 15000;
@@ -104,6 +111,15 @@ export function monitor(
       meters,
       accuracy,
       lowBattery: event.lowBattery,
+      ...(__DEV__ && {
+        timestamp: event.timestamp,
+        speedKmh:
+          event.speed !== undefined &&
+          Number.isFinite(event.speed) &&
+          event.speed >= 0
+            ? Math.round(event.speed * 3.6)
+            : undefined,
+      }),
       position: { latitude: event.latitude, longitude: event.longitude },
     });
   }
