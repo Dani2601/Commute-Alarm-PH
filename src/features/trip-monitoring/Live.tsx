@@ -20,6 +20,7 @@ import { openLocationSettings } from '../../location/native';
 import { useFinishTrip } from './useFinishTrip';
 
 const messages = {
+  arrived: 'Within range',
   notifications: 'Enable notifications for ParaPo, then retry.',
   waiting: 'Finding your location…',
   denied: 'Allow location access while using ParaPo.',
@@ -56,8 +57,9 @@ export function Live({
       });
     }
   }, [reading, running, navigation, place, alarm, originalAlarm]);
-  const fix = running && 'meters' in reading ? reading : null;
-  const status = reading.status;
+  const fix = running && reading.status === 'active' ? reading : null;
+  const status =
+    !running && reading.status === 'arrived' ? 'waiting' : reading.status;
   const needsSettings =
     status === 'notifications' ||
     status === 'disabled' ||
@@ -71,14 +73,16 @@ export function Live({
       back
       live
       badge={
-        <Text
-          className={
-            'rounded-full px-3 py-1 font-poppins-semi text-[12px] ' +
-            (fix ? 'bg-green-700 text-white' : 'bg-tint text-ink')
-          }
-        >
-          {t(paused ? 'Paused' : fix ? 'GPS active' : 'GPS pending')}
-        </Text>
+        status !== 'arrived' && (
+          <Text
+            className={
+              'rounded-full px-3 py-1 font-poppins-semi text-[12px] ' +
+              (fix ? 'bg-green-700 text-white' : 'bg-tint text-ink')
+            }
+          >
+            {t(paused ? 'Paused' : fix ? 'GPS active' : 'GPS pending')}
+          </Text>
+        )
       }
     >
       <TripMap place={place} radius={alarm.radius} current={fix?.position} />
@@ -116,7 +120,7 @@ export function Live({
               : t(messages.waiting)}
           </Text>
         </View>
-        {running && !fix && status !== 'waiting' && (
+        {running && !fix && status !== 'waiting' && status !== 'arrived' && (
           <View className="gap-2">
             {needsSettings && (
               <Button

@@ -43,3 +43,10 @@ Phase 5.6 and remaining modules
 - [x] 11 Delete individual trips
 - [x] 12 Device readiness checks and recovery guidance
 - [ ] 13 Review translations, units, privacy and data management
+
+Phase 6 reliability
+
+- [x] 6.1 Check fix freshness on wake and handle ordered native readings
+- [x] 6.2 Reconcile a missed arrival against the active destination and radius
+- [x] 6.3 Test GPS recovery and arrival with map rendering unavailable in Jest
+- [ ] Run the [Phase 6 device checks](docs/guides/location.md#phase-6-device-checks) on physical Android and iOS phones, including extended offline trips

@@ -16,7 +16,7 @@ function watch() {
   let send!: (event: LocationEvent) => void;
   const stop = jest.fn();
   const update = jest.fn();
-  const close = monitor(
+  const tracker = monitor(
     destination,
     100,
     receive => {
@@ -25,7 +25,7 @@ function watch() {
     },
     update,
   );
-  return { close, send, stop, update };
+  return { ...tracker, send, stop, update };
 }
 
 beforeEach(() => {
@@ -65,11 +65,7 @@ test('only a fresh, accurate fix fully inside the radius triggers arrival once',
   send({ ...fix, timestamp: fix.timestamp + 2 });
   jest.advanceTimersByTime(freshnessMs);
   expect(update).toHaveBeenCalledTimes(3);
-  expect(update).toHaveBeenLastCalledWith({
-    status: 'arrived',
-    meters: 0,
-    accuracy: 10,
-  });
+  expect(update).toHaveBeenLastCalledWith({ status: 'arrived' });
   close();
   expect(stop).toHaveBeenCalledTimes(1);
 });
@@ -98,4 +94,38 @@ test('expires by fix time, recovers and ignores updates after teardown', () => {
   expect(update).toHaveBeenLastCalledWith(
     expect.objectContaining({ status: 'active' }),
   );
+});
+
+test('a long sampling interval never makes an old arrival fix eligible', () => {
+  const { send, refresh, update, close } = watch();
+  send({ ...fix, latitude: 1, interval: 120000 });
+  jest.setSystemTime(fix.timestamp + 60000);
+  send({ ...fix, timestamp: Date.now() - freshnessMs, interval: 120000 });
+  refresh();
+  expect(update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ status: 'active' }),
+  );
+  jest.setSystemTime(fix.timestamp + 120000 + freshnessMs);
+  refresh();
+  expect(update).toHaveBeenLastCalledWith({ status: 'stale' });
+  close();
+});
+
+test('recovered arrival wins once over late fixes and suspended timers', () => {
+  const { send, refresh, confirmArrival, update, close } = watch();
+  confirmArrival();
+  confirmArrival();
+  send({ ...fix, latitude: 1 });
+  jest.advanceTimersByTime(freshnessMs);
+  refresh();
+  expect(update).toHaveBeenCalledTimes(2);
+  expect(update).toHaveBeenLastCalledWith({ status: 'arrived' });
+  close();
+});
+
+test('recovery after pause cannot revive a closed watch', () => {
+  const { close, confirmArrival, update } = watch();
+  close();
+  confirmArrival();
+  expect(update).toHaveBeenCalledTimes(1);
 });
