@@ -38,3 +38,16 @@ Use a simulator or emulator to review actual layout, safe areas, text scaling an
 On a fresh install, confirm saved places and history start empty. Save a destination, change the theme and default alarm, complete a preview with a closer reminder, and cancel a second preview. Restart the app. Verify bookmarks, preferences, both filters and the original alarm on Repeat trip. Clear history after confirmation and verify the settings and bookmarks remain. Remove a bookmark and restart again to check that it stays removed.
 
 Add Maestro flows when device-level journeys stabilize. Once location services exist, test native tracking separately on physical Android and iOS devices with locked screens, weak GPS, battery saver and offline travel. Jest cannot establish alarm delivery or battery reliability.
+
+## Native sampling checks
+
+These small host tests exercise the production Kotlin and Swift policies with simulated speed, low power, an isolated GPS jump and a confirmed relocation. Run from the repository root. The Android test uses the compiled release classes and a JDK. The Swift test requires the Swift toolchain.
+
+```sh
+(cd android && ./gradlew :app:compileReleaseKotlin)
+java -cp android/app/build/tmp/kotlin-classes/release test/sampling/CheckSampling.java
+swiftc ios/ParaPo/TripSampling.swift test/sampling/main.swift -o /tmp/parapo-sampling
+/tmp/parapo-sampling
+```
+
+Use the [device checks](location.md#phase-6-device-checks) to verify actual location delivery, power behavior and permissions.

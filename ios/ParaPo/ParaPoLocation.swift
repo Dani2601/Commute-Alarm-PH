@@ -52,6 +52,7 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   private var trip: Trip?
   private var requestingPermission = false
   private var tracking = false
+  private var sampling = TripSampling()
   private var last = Date.distantPast
   private let defaults = UserDefaults.standard
   private let center = UNUserNotificationCenter.current()
@@ -170,6 +171,7 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
     manager = nil
     session = nil
     trip = nil
+    sampling = TripSampling()
     last = .distantPast
     tracking = false
     requestingPermission = false
@@ -205,7 +207,7 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
       let enabled = CLLocationManager.locationServicesEnabled()
       DispatchQueue.main.async {
         guard self.manager === manager, UIApplication.shared.applicationState == .active else { return }
-        guard settings.authorizationStatus == .authorized else { return self.fail("notifications") }
+        guard settings.authorizationStatus == .authorized, settings.alertSetting == .enabled else { return self.fail("notifications") }
         guard enabled else { return self.fail("disabled") }
         switch manager.authorizationStatus {
         case .notDetermined:
@@ -228,7 +230,17 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   }
 
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-    if self.manager === manager { resume() }
+    guard self.manager === manager else { return }
+    if tracking {
+      switch manager.authorizationStatus {
+      case .denied: return fail("denied")
+      case .restricted: return fail("restricted")
+      case .authorizedAlways, .authorizedWhenInUse:
+        if manager.accuracyAuthorization != .fullAccuracy { return fail("approximate") }
+      default: return fail("unavailable")
+      }
+    }
+    resume()
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -254,7 +266,15 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
     let lon = (fix.coordinate.longitude - trip.place.longitude) * rad
     let a = pow(sin((lat - dest)/2), 2) + cos(lat) * cos(dest) * pow(sin(lon/2), 2)
     let gap = 12742017.6 * asin(sqrt(min(1, a))) - radius
-    if valid && gap + fix.horizontalAccuracy <= 0 {
+    let battery = UIDevice.current.batteryLevel
+    let low = (battery >= 0 && battery <= 0.2) || ProcessInfo.processInfo.isLowPowerModeEnabled
+    guard valid, let spacing = sampling.displacement(gap: gap, accuracy: fix.horizontalAccuracy,
+      time: fix.timestamp.timeIntervalSinceReferenceDate, speed: fix.speed, low: low) else {
+      manager.desiredAccuracy = kCLLocationAccuracyBest
+      manager.distanceFilter = kCLDistanceFilterNone
+      return emit("weak")
+    }
+    if gap + fix.horizontalAccuracy <= 0 {
       defaults.set(true, forKey: "tripArrived")
       let content = UNMutableNotificationContent()
       content.title = "Para po!"
@@ -278,13 +298,10 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
       reset()
       return
     }
-    let battery = UIDevice.current.batteryLevel
-    let low = (battery >= 0 && battery <= 0.2) || ProcessInfo.processInfo.isLowPowerModeEnabled
-    // Core Location takes a displacement target, not a time interval.
-    let close = !valid || gap <= 1000 || fix.speed >= 20
-    manager.desiredAccuracy = close ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
-    manager.distanceFilter = close ? kCLDistanceFilterNone :
-      (gap <= 5000 || fix.speed >= 10 ? 15 : (gap <= 20000 ? 60 : 120)) * (low ? 1.25 : 1)
+    let accuracy = spacing == 0 ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
+    let filter = spacing == 0 ? kCLDistanceFilterNone : spacing
+    if manager.desiredAccuracy != accuracy { manager.desiredAccuracy = accuracy }
+    if manager.distanceFilter != filter { manager.distanceFilter = filter }
     emit("fix", fix: fix, low: low)
   }
 

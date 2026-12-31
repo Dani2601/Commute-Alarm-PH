@@ -905,3 +905,42 @@ test('resume ignores another stop’s snapshot and recovers a missed arrival off
   await press("I'm Here");
   expect(await (await getDatabase()).history.list()).toHaveLength(1);
 });
+
+test('a stopped monitor on wake clears the active distance and offers explicit retry', async () => {
+  const events = jest.spyOn(AppState, 'addEventListener');
+  const { emit, stop } = await startLive();
+  const change = events.mock.calls
+    .filter(([event]) => event === 'change')
+    .at(-1)![1];
+  await emit({
+    ...places[2],
+    latitude: places[2].latitude + 0.012,
+    accuracy: 5,
+    status: 'fix',
+    timestamp: Date.now(),
+  });
+  expect(screen.getByText('1.3 km')).toBeVisible();
+  await act(async () => {
+    change('background');
+  });
+  jest.mocked(recoverTrip).mockResolvedValueOnce({
+    name: 'Recovery',
+    params: {
+      place: places[2],
+      alarm: { radius: 500, vibration: true, repeat: false },
+    },
+  });
+  await act(async () => {
+    change('active');
+  });
+  expect(screen.queryByText('1.3 km')).toBeNull();
+  expect(screen.getByText(/Location unavailable/)).toBeVisible();
+  expect(stop).not.toHaveBeenCalled();
+  await press('Retry');
+  expect(stop).toHaveBeenCalledTimes(1);
+  await emit({ status: 'approximate' });
+  expect(screen.getByText('Open settings')).toBeVisible();
+  await press('Retry');
+  await emit({ status: 'arrived' });
+  expect(screen.getByText('Within range')).toBeVisible();
+});

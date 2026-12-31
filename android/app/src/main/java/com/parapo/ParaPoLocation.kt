@@ -144,6 +144,11 @@ class ParaPoLocation(private val context: ReactApplicationContext) :
     val id = token ?: return
     if (context.lifecycleState != LifecycleState.RESUMED) return
     pending = null
+    // Keep the selected stop available for explicit recovery even if access was revoked.
+    val state = context.getSharedPreferences("trip", 0)
+    if (state.getBoolean("arrived", false) && state.getString("config", null) == config)
+      return emit("arrived")
+    state.edit().putString("config", config).putBoolean("arrived", false).apply()
     if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
       val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
       return emit(if (coarse == PackageManager.PERMISSION_GRANTED) "approximate" else "denied")
