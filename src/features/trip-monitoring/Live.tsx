@@ -19,6 +19,9 @@ import { useLiveTrip } from '../../location/useLiveTrip';
 import { openLocationSettings } from '../../location/native';
 import { useFinishTrip } from './useFinishTrip';
 
+const Diagnostics: typeof import('./Diagnostics').Diagnostics | undefined =
+  __DEV__ ? require('./Diagnostics').Diagnostics : undefined;
+
 const messages = {
   arrived: 'Within range',
   notifications: 'Enable notifications for ParaPo, then retry.',
@@ -40,7 +43,7 @@ export function Live({
   const { place, alarm, originalAlarm = alarm } = route.params;
   const [paused, setPaused] = useState(false);
   const { finish, saving } = useFinishTrip();
-  const { running, reading, retry } = useLiveTrip(
+  const { running, reading, retry, metrics } = useLiveTrip(
     route.params,
     paused || saving,
   );
@@ -54,9 +57,10 @@ export function Live({
         alarm,
         originalAlarm,
         live: true,
+        ...(__DEV__ && { diagnostics: metrics }),
       });
     }
-  }, [reading, running, navigation, place, alarm, originalAlarm]);
+  }, [reading, running, navigation, place, alarm, originalAlarm, metrics]);
   const fix = running && reading.status === 'active' ? reading : null;
   const status =
     !running && reading.status === 'arrived' ? 'waiting' : reading.status;
@@ -183,6 +187,13 @@ export function Live({
           </Pressable>
         </View>
       </View>
+      {Diagnostics && (
+        <Diagnostics
+          metrics={metrics}
+          radius={alarm.radius}
+          reading={running ? reading : undefined}
+        />
+      )}
     </Page>
   );
 }

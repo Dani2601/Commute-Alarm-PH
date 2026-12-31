@@ -107,6 +107,9 @@ export function Trip({
 const control =
   'min-h-12 grow basis-[130px] flex-row items-center justify-center gap-2 rounded-xl border border-ink px-2 active:opacity-70';
 
+const Diagnostics: typeof import('./Diagnostics').Diagnostics | undefined =
+  __DEV__ ? require('./Diagnostics').Diagnostics : undefined;
+
 export function Arrival({
   route,
   navigation,
@@ -173,6 +176,13 @@ export function Arrival({
             {t('Next reminder at')} {distance(next)}
           </Text>
         </>
+      )}
+      {live && Diagnostics && (
+        <Diagnostics
+          metrics={route.params.diagnostics}
+          radius={alarm.radius}
+          arrived
+        />
       )}
     </Page>
   );

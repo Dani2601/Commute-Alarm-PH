@@ -1,6 +1,6 @@
 import * as device from '../src/location/device';
 import React from 'react';
-import { Alert, AppState, Text, View } from 'react-native';
+import { Alert, AppState, Share, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
@@ -943,4 +943,80 @@ test('a stopped monitor on wake clears the active distance and offers explicit r
   await press('Retry');
   await emit({ status: 'arrived' });
   expect(screen.getByText('Within range')).toBeVisible();
+});
+
+test('development diagnostics share only aggregate data and survive live arrival', async () => {
+  const sample = {
+    battery: 82,
+    running: true,
+    precise: true,
+    gps: true,
+    notifications: true,
+  };
+  const read = jest.spyOn(device, 'readDevice').mockResolvedValue(sample);
+  const share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+  const { emit } = await startLive();
+  const fix = {
+    ...places[2],
+    latitude: 14.66693,
+    accuracy: 5,
+    speed: 10,
+    status: 'fix' as const,
+  };
+  await emit({ ...fix, timestamp: Date.now() - 5000 });
+  await emit({ ...fix, timestamp: Date.now() });
+  expect(screen.queryByText('Coordinates')).toBeNull();
+  read.mockResolvedValue({ ...sample, battery: 80 });
+  await press('Trip diagnostics');
+  expect(screen.getByText(/14.66693,/)).toBeVisible();
+  expect(screen.getByText('36 km/h')).toBeVisible();
+  expect(screen.getByText('5.0 s')).toBeVisible();
+  expect(screen.getByText('82% → 80%')).toBeVisible();
+  await press('Share report');
+  const live = share.mock.calls[0][0].message!;
+  expect(live).not.toMatch(
+    /14\.66693|121\.06485|latitude|longitude|UP Diliman|timestamp|position/i,
+  );
+  expect(JSON.parse(live)).toMatchObject({
+    gpsUpdates: 2,
+    lastGapSeconds: 5,
+    speedKmh: 36,
+    arrivals: 0,
+    deviceBatteryDropPoints: 2,
+  });
+  await emit({ status: 'weak' });
+  expect(screen.queryByText(/14.66693,/)).toBeNull();
+  read.mockResolvedValue({ ...sample, running: false, battery: 79 });
+  await emit({ status: 'arrived' });
+  await press('Trip diagnostics');
+  expect(screen.getByText('Stopped')).toBeVisible();
+  expect(screen.queryByText('Coordinates')).toBeNull();
+  await press('Share report');
+  const arrival = JSON.parse(share.mock.calls[1][0].message!);
+  expect(arrival).toMatchObject({
+    arrivals: 1,
+    weakReadings: 1,
+    deviceBatteryDropPoints: 3,
+    monitorRunning: false,
+  });
+  expect(arrival).not.toHaveProperty('remainingM');
+  await press('Remind Me Closer');
+  await press('Trip diagnostics');
+  await press('Share report');
+  expect(JSON.parse(share.mock.calls[2][0].message!)).toMatchObject({
+    radiusM: 250,
+    arrivals: 0,
+    gpsUpdates: 0,
+  });
+});
+
+test('simulated preview never shows diagnostics', async () => {
+  await renderPreview();
+  await press('School, UP Diliman');
+  await press('Preview trip');
+  expect(screen.queryByText('Trip diagnostics')).toBeNull();
+  await press('Preview arrival');
+  expect(screen.queryByText('Trip diagnostics')).toBeNull();
 });

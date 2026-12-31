@@ -52,4 +52,5 @@ Phase 6 reliability
 - [x] 6.4 Adapt native sampling to low power and distance
 - [x] 6.5 Detect interrupted watches and recheck location and alert permissions
 - [x] 6.6 Refine fast approaches and confirm abrupt GPS jumps
+- [x] 6.7 Add [development diagnostics, report sharing and simulated approaches](docs/guides/field-testing.md)
 - [ ] 6.7 Run the [Phase 6 device checks](docs/guides/location.md#phase-6-device-checks) on physical Android and iOS phones, including extended offline trips

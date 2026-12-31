@@ -188,6 +188,7 @@ class TripService : Service(), LocationListener {
         putDouble("latitude", fix.latitude)
         putDouble("longitude", fix.longitude)
         putDouble("accuracy", fix.accuracy.toDouble())
+        if (BuildConfig.DEBUG && fix.hasSpeed()) putDouble("speed", fix.speed.toDouble())
         val age = (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000L
         putDouble("timestamp", (System.currentTimeMillis() - age).toDouble())
         putDouble("interval", interval.toDouble())

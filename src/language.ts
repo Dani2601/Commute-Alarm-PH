@@ -1,6 +1,24 @@
 import { usePreview } from './store';
 
 const filipino: Record<string, string> = {
+  ...(__DEV__ && {
+    'Trip diagnostics': 'Detalye ng biyahe',
+    Tracking: 'Pagsubaybay',
+    Running: 'Aktibo',
+    Stopped: 'Nakahinto',
+    Coordinates: 'Mga coordinate',
+    Accuracy: 'Katumpakan',
+    Speed: 'Bilis',
+    Remaining: 'Natitirang layo',
+    'GPS gap': 'Agwat ng GPS',
+    Battery: 'Baterya',
+    Elapsed: 'Lumipas na oras',
+    Arrivals: 'Mga pagdating',
+    'Reports exclude coordinates and stop names.':
+      'Hindi kasama sa ulat ang mga coordinate at pangalan ng babaan.',
+    'Share report': 'Ibahagi ang ulat',
+    'Could not share report.': 'Hindi maibahagi ang ulat.',
+  }),
   'Applies while open. iOS controls background vibration.':
     'Kapag bukas ang app lang. Ang iOS ang namamahala sa pag-vibrate sa background.',
   'One more alert after 30 seconds.':

@@ -22,6 +22,7 @@ export type Routes = {
   };
   Arrival: {
     live?: boolean;
+    diagnostics?: import('../location/diagnostics').Metrics;
     place: Place;
     alarm: Alarm;
     originalAlarm?: Alarm;

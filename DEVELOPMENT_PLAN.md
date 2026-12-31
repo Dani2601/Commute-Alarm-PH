@@ -16,7 +16,7 @@ Phase 5 uses [online maps](docs/guides/maps.md) with local destination search, p
    - Phase 6.4 adjusts distant sampling for low power while preserving close-range updates.
    - Phase 6.5 handles interrupted watches and permission changes during live trips.
    - Phase 6.6 speeds up sampling on fast approaches and checks abrupt GPS jumps.
-   - Phase 6.7 covers physical-device validation and extended trips.
+   - Phase 6.7 provides [development diagnostics and simulated approaches](docs/guides/field-testing.md). Physical-device validation and extended trips remain open.
 7. Review privacy and permissions, configure signing, icons and launch screens, and test release builds.
 
 OS scheduling can delay location updates. Silent mode and notification restrictions can suppress alerts. Never promise tracking after force-stop or power loss. Keep the first release free, local and account-free.
