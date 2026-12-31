@@ -644,9 +644,19 @@ test('map renderer failure leaves GPS and arrival actions available when the onl
   await act(async () => {
     jest.mocked(NativeMap).mock.calls.at(-1)![0].fail();
   });
-  await emit({ status: 'arrived' });
+  const fix = {
+    ...places[2],
+    status: 'fix' as const,
+    timestamp: Date.now(),
+    accuracy: 5,
+  };
+  await emit({ ...fix, accuracy: 150 });
+  expect(screen.getByText(/Weak GPS/)).toBeVisible();
+  await emit({ ...fix, timestamp: Date.now() + 1 });
   expect(screen.getByText('Within range')).toBeVisible();
+  await emit({ status: 'arrived' });
   await press("I'm Here");
+  expect(await (await getDatabase()).history.list()).toHaveLength(1);
   expect(screen.getByText('Recent trips')).toBeVisible();
 });
 
@@ -828,4 +838,70 @@ test('edit a shortcut, change its location and keep the named icon after restart
     shortcut: 'Work',
     latitude: places[1].latitude,
   });
+});
+
+test('wake hides an expired position even if JS timers were suspended', async () => {
+  const events = jest.spyOn(AppState, 'addEventListener');
+  const { emit, stop } = await startLive();
+  const change = events.mock.calls
+    .filter(([event]) => event === 'change')
+    .at(-1)![1];
+  const fix = {
+    ...places[2],
+    latitude: places[2].latitude + 0.012,
+    accuracy: 5,
+    status: 'fix' as const,
+    timestamp: Date.now(),
+    interval: 2000,
+  };
+  await emit(fix);
+  expect(screen.getByText('1.3 km')).toBeVisible();
+  await act(async () => {
+    change('background');
+  });
+  jest.setSystemTime(fix.timestamp + 18000);
+  await act(async () => {
+    change('active');
+  });
+  expect(screen.getByText(/No recent GPS signal/)).toBeVisible();
+  expect(screen.queryByText('1.3 km')).toBeNull();
+  expect(stop).not.toHaveBeenCalled();
+  await emit({ ...fix, timestamp: Date.now() });
+  expect(screen.getByText('1.3 km')).toBeVisible();
+});
+
+test('resume ignores another stop’s snapshot and recovers a missed arrival offline', async () => {
+  const events = jest.spyOn(AppState, 'addEventListener');
+  const { stop } = await startLive();
+  const change = events.mock.calls
+    .filter(([event]) => event === 'change')
+    .at(-1)![1];
+  const alarm = { radius: 500, vibration: true, repeat: false };
+  await act(async () => {
+    jest.mocked(NativeMap).mock.calls.at(-1)![0].fail();
+  });
+  for (const [place, radius] of [
+    [places[1], 500],
+    [places[2], 250],
+    [places[2], 500],
+  ] as const) {
+    await act(async () => {
+      change('background');
+    });
+    jest.mocked(recoverTrip).mockResolvedValueOnce({
+      name: 'Arrival',
+      params: { place, alarm: { ...alarm, radius }, live: true },
+    });
+    await act(async () => {
+      change('active');
+    });
+    if (place !== places[2] || radius !== 500) {
+      expect(screen.queryByText('Within range')).toBeNull();
+      expect(stop).not.toHaveBeenCalled();
+    }
+  }
+  expect(screen.getByText('Within range')).toBeVisible();
+  expect(stop).toHaveBeenCalledTimes(1);
+  await press("I'm Here");
+  expect(await (await getDatabase()).history.list()).toHaveLength(1);
 });

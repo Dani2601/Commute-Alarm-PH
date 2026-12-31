@@ -84,7 +84,7 @@ class TripService : Service(), LocationListener {
   private var id = ""
   private var active = false
   private var interval = 0L
-  private var last = 0L
+  private var lastElapsedNanos = 0L
   override fun onBind(intent: Intent?) = null
 
   @Suppress("DEPRECATION")
@@ -123,7 +123,7 @@ class TripService : Service(), LocationListener {
       }
       instance = this
       active = true
-      last = 0
+      lastElapsedNanos = 0
       getSharedPreferences("trip", 0).edit().putString("config", raw).putBoolean("arrived", false).apply()
       if (checkReady()) {
         emit("waiting")
@@ -169,7 +169,8 @@ class TripService : Service(), LocationListener {
         putDouble("latitude", fix.latitude)
         putDouble("longitude", fix.longitude)
         putDouble("accuracy", fix.accuracy.toDouble())
-        putDouble("timestamp", fix.time.toDouble())
+        val age = (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000L
+        putDouble("timestamp", (System.currentTimeMillis() - age).toDouble())
         putDouble("interval", interval.toDouble())
         putBoolean("lowBattery", low)
       }
@@ -177,9 +178,11 @@ class TripService : Service(), LocationListener {
   }
 
   override fun onLocationChanged(fix: Location) {
-    if (!active || session != id || fix.time <= last ||
-        System.currentTimeMillis() - fix.time !in -1000L..14999L) return
-    last = fix.time
+    // Elapsed time includes deep sleep and is unaffected by wall-clock changes.
+    val ageNanos = SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos
+    if (!active || session != id || fix.elapsedRealtimeNanos <= lastElapsedNanos ||
+        ageNanos !in -1_000_000_000L until 15_000_000_000L) return
+    lastElapsedNanos = fix.elapsedRealtimeNanos
     val radius = alarm.getInt("radius")
     val valid = fix.hasAccuracy() && fix.accuracy > 0 && fix.accuracy <= min(100f, radius / 2f)
       && fix.latitude in -90.0..90.0 && fix.longitude in -180.0..180.0

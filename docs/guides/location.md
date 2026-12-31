@@ -16,7 +16,8 @@ Android targets 120, 60, 15 and 5 seconds as distance to the alert boundary drop
 
 The [online map](maps.md) uses OpenFreeMap tiles and the catalog contains sample coordinates. The map is optional for live tracking. Verify the destination before travel.
 
-- Ignore out-of-order fixes, readings at least 15 seconds old and timestamps more than one second ahead. Hide the distance when a reading expires.
+- Ignore out-of-order fixes, readings at least 15 seconds old and timestamps more than one second ahead. Android checks elapsed time since boot, including sleep. iOS checks each fresh fix in a batch so a short pass through the radius can trigger an alert.
+- The distance display expires after 15 seconds plus the requested sampling interval (up to 120 seconds). Waking the app checks that deadline immediately. The extra display time never extends arrival eligibility.
 - Require valid coordinates and positive accuracy within both 100 m and half the selected radius. Poor readings show a weak signal message.
 - Trigger once when distance plus reported horizontal accuracy fits inside the radius. This conservative rule can delay arrival near the edge.
 - **Remind Me Closer** starts a new watch at half the radius, down to 50 m. **I'm Here** and **End trip** save the outcome, destination and original alarm settings locally. Back leaves without recording an outcome. The app stores no GPS samples or route.
@@ -44,9 +45,46 @@ xcrun simctl location "$UDID" clear
 
 Also test denied permission, approximate access, location services off and foreground recovery. Use physical devices for genuine signal loss and moving commutes.
 
-
 ## Background and recovery checks
 
 1. Start far away, send ParaPo to the background, then set **near**. Check for a single arrival notification and verify tracking stops. Return to ParaPo, ask for a closer reminder and set **closer**.
 2. Start another trip, interrupt the process, reopen and verify that GPS stays off until explicit resume. End the trip and verify that reopening does not recover it.
 3. Test alerts denied, approximate location, signal loss, battery saver, screen lock and both themes. Verify silent mode and Do Not Disturb on real phones. Check Android notification channels and iOS notification settings separately.
+
+### Phase 6 device checks
+
+Run on Android and iOS with repeat disabled. Record the OS, app build, power mode, elapsed time and outcome without storing a route.
+
+| Scenario | Procedure | Expected result |
+| --- | --- | --- |
+| 6.1 Weak GPS | Begin outside the radius, lose signal, then return to open sky. | Weak or expired readings hide distance and cannot trigger arrival. A fresh accurate reading restores distance or triggers arrival. |
+| 6.2 Screen lock | Lock the screen outside the radius, enter the radius, then reopen the app. | One notification, tracking stopped, one pending arrival. Acknowledge once and check for a single history entry. |
+| 6.3 Offline travel | Start once with Wi-Fi and mobile data off and once with both disconnected mid-trip. Use a local destination. | GPS continues even if tiles fail. Confirm arrival without retrying the map and check history before reconnecting. |
+
+Repeat with battery saver and on longer trips. Emulator fixes exercise the app flow but cannot establish real GPS quality, notification audibility or battery use.
+
+### Android emulator screen-off check
+
+Use a disposable emulator. Set **far**, start the 500 m Ayala MRT Station trip and wait for a distance reading. Substitute the emulator serial from `adb devices`. These commands disable connectivity for the entire emulator.
+
+```sh
+export ANDROID_SERIAL=emulator-5554
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell input keyevent 223
+adb shell dumpsys connectivity | grep 'Active default network'
+adb shell dumpsys power | grep mWakefulness
+adb shell dumpsys activity services com.parapo | grep isForeground
+```
+
+Wait for no default network, an asleep screen and foreground notification 410. Move inside the radius and allow time for a GPS update.
+
+```sh
+node scripts/simulate-gps.mjs android "$ANDROID_SERIAL" near
+adb shell dumpsys notification | grep 'NotificationRecord.*com.parapo.*id=411'
+adb shell dumpsys activity services com.parapo | grep isForeground
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
+```
+
+Expect arrival notification 411 and no active tracking service. Verify **Within range**, try **Remind Me Closer**, set **closer** and confirm **I'm Here**. Check for one completed trip at 500 m before reconnecting. Discard the temporary emulator or restore its previous Wi-Fi and data settings.

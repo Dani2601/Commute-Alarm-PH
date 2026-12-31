@@ -22,25 +22,37 @@ export function useLiveTrip(params: Routes['Live'], paused: boolean) {
     }
     const watch = locationWatch(!requested.current, config);
     requested.current = true;
-    const stop = monitor(params.place, params.alarm.radius, watch, setReading);
-    let closed = false;
+    const tracker = monitor(
+      params.place,
+      params.alarm.radius,
+      watch,
+      setReading,
+    );
+
     // Native monitoring continues while JS sleeps. Reconcile a missed arrival on return.
     const subscription = AppState.addEventListener('change', state => {
       setActive(state === 'active');
       if (state === 'active') {
+        tracker.refresh();
         recoverTrip()
           .then(trip => {
-            if (!closed && trip?.name === 'Arrival')
-              setReading({ status: 'arrived', meters: 0, accuracy: 0 });
+            if (trip?.name !== 'Arrival') return;
+            const { place, alarm } = trip.params;
+            if (
+              place.id === params.place.id &&
+              place.latitude === params.place.latitude &&
+              place.longitude === params.place.longitude &&
+              alarm.radius === params.alarm.radius
+            )
+              tracker.confirmArrival();
           })
           .catch(() => {});
       }
     });
     setActive(AppState.currentState !== 'background');
     return () => {
-      closed = true;
       subscription.remove();
-      stop();
+      tracker.close();
     };
   }, [running, params, config, attempt]);
   return {

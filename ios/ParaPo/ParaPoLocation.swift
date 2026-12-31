@@ -232,9 +232,19 @@ final class ParaPoLocation: RCTEventEmitter, CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-    guard self.manager === manager, tracking, let trip, let fix = locations.last,
-          fix.timestamp > last, (-15.0...1.0).contains(fix.timestamp.timeIntervalSinceNow) else { return }
-    last = fix.timestamp
+    // Core Location can deliver several readings together after a screen lock.
+    // An intermediate fix may be the only one inside a small alarm radius.
+    let now = Date()
+    for fix in locations {
+      guard self.manager === manager, tracking, let trip else { return }
+      let age = now.timeIntervalSince(fix.timestamp)
+      guard fix.timestamp > last, age >= -1, age < 15 else { continue }
+      last = fix.timestamp
+      process(fix, for: trip, using: manager)
+    }
+  }
+
+  private func process(_ fix: CLLocation, for trip: Trip, using manager: CLLocationManager) {
     let radius = Double(trip.alarm.radius)
     let valid = CLLocationCoordinate2DIsValid(fix.coordinate) && fix.horizontalAccuracy > 0 &&
       fix.horizontalAccuracy <= min(100, radius / 2)
