@@ -129,3 +129,33 @@ test('recovery after pause cannot revive a closed watch', () => {
   confirmArrival();
   expect(update).toHaveBeenCalledTimes(1);
 });
+
+test('a suspect native jump hides distance until a confirmed fix arrives', () => {
+  const { send, update, close } = watch();
+  send({ ...fix, latitude: 1 });
+  send({ status: 'weak' });
+  expect(update).toHaveBeenLastCalledWith({ status: 'weak' });
+  jest.advanceTimersByTime(freshnessMs);
+  expect(update).toHaveBeenLastCalledWith({ status: 'stale' });
+  send({ status: 'arrived' });
+  send({ status: 'weak' });
+  expect(update).toHaveBeenLastCalledWith({ status: 'arrived' });
+  close();
+});
+
+test('an older recovery response cannot override newer fixes or permission errors', () => {
+  const { refresh, send, update, close } = watch();
+  send({ status: 'waiting' });
+  const first = refresh();
+  send({ ...fix, latitude: 1 });
+  first();
+  expect(update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ status: 'active' }),
+  );
+  const second = refresh();
+  send({ status: 'notifications' });
+  second();
+  refresh()();
+  expect(update).toHaveBeenLastCalledWith({ status: 'notifications' });
+  close();
+});

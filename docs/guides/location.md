@@ -12,7 +12,13 @@ System notifications use the selected sound. Chime and Pulse are bundled alerts.
 
 ## Signal and power
 
-Android targets 120, 60, 15 and 5 seconds as distance to the alert boundary drops through 20 km, 5 km and 1 km. Within 250 m or with a weak fix it targets 2 seconds. iOS uses displacement filters of 120, 60 and 15 m and best accuracy close to the stop. Higher speeds shorten sampling. Low power can increase the spacing of distant readings. These targets depend on the OS.
+Android normally requests updates every 120, 60, 15, 5 or 2 seconds as the remaining distance to the alarm boundary falls through 20 km, 5 km, 1 km and 250 m. At 15 m/s or faster, it requests one-second updates within 300 m or 15 seconds of the boundary, whichever covers more distance. iOS uses displacement filters and requests all available fixes within 1 km or during the final 45 seconds of a fast approach. The OS controls delivery.
+
+Both platforms consider reported speed and the change in distance after allowing for GPS uncertainty. At 20% battery or below, or in power saving mode, slow trips more than 1 km from the boundary use wider sampling intervals or displacement filters. Power saving does not relax the arrival criteria. Actual energy use needs measurement on phones.
+
+A change in distance exceeding 85 m/s plus both accuracy estimates and a 20 m allowance needs a second consistent reading. The app shows weak signal while waiting. Only a fresh reading inside the radius can trigger arrival. A crossing entirely between readings can still be missed. The monitor keeps these distances in memory for one watch only.
+
+If the native monitor stops while the app is away, returning to the trip clears the displayed distance and offers **Retry**. Specific permission errors take priority. Restore access in **Open settings** before retrying. Android also checks the selected arrival channel before delivery. iOS checks alert access on start and return to the foreground.
 
 The [online map](maps.md) uses OpenFreeMap tiles and the catalog contains sample coordinates. The map is optional for live tracking. Verify the destination before travel.
 
@@ -26,7 +32,7 @@ The [online map](maps.md) uses OpenFreeMap tiles and the catalog contains sample
 
 Use a disposable Android emulator or iOS simulator. The script runs on your development machine and changes the virtual device's location for all apps. It is separate from the app bundle. Use `adb devices` or `xcrun simctl list devices booted` to find the target. Make adb available on PATH or set ANDROID_HOME.
 
-Run one step at a time. Start with **far** before granting access. Expect about 1.3 km. Pause, set **near** and check that the trip stays paused. Resume for the 500 m alert. Choose **Remind Me Closer** and expect about 367 m remaining with a 250 m radius. Set **closer**, confirm **I'm Here**, then check Trip History for the original 500 m radius.
+Run one step at a time. Start with **far** before granting access. If a simulated jump shows weak signal, repeat the same point after two seconds to confirm it. Expect about 1.3 km. Pause, set **near** and check that the trip stays paused. Resume for the 500 m alert. Choose **Remind Me Closer** and expect about 367 m remaining with a 250 m radius. Set **closer**, confirm **I'm Here**, then check Trip History for the original 500 m radius.
 
 ```sh
 node scripts/simulate-gps.mjs android emulator-5554 far
@@ -60,6 +66,9 @@ Run on Android and iOS with repeat disabled. Record the OS, app build, power mod
 | 6.1 Weak GPS | Begin outside the radius, lose signal, then return to open sky. | Weak or expired readings hide distance and cannot trigger arrival. A fresh accurate reading restores distance or triggers arrival. |
 | 6.2 Screen lock | Lock the screen outside the radius, enter the radius, then reopen the app. | One notification, tracking stopped, one pending arrival. Acknowledge once and check for a single history entry. |
 | 6.3 Offline travel | Start once with Wi-Fi and mobile data off and once with both disconnected mid-trip. Use a local destination. | GPS continues even if tiles fail. Confirm arrival without retrying the map and check history before reconnecting. |
+| 6.4 Low power | Compare the same route under normal and low power, then pause and end separate trips. | Slower sampling far from the boundary, prompt updates near it and no watch after pause or exit. |
+| 6.5 Interruptions | Disable GPS, precise access or notifications separately. Reopen, restore access and retry. | Clear recovery action, no duplicate watches, original alarm retained. |
+| 6.6 Fast travel | Approach a 50 m stop at speed, then test an isolated jump followed by a return to the route. | Frequent updates near the boundary. A jump alone cannot trigger an alarm. |
 
 Repeat with battery saver and on longer trips. Emulator fixes exercise the app flow but cannot establish real GPS quality, notification audibility or battery use.
 
@@ -80,6 +89,8 @@ adb shell dumpsys activity services com.parapo | grep isForeground
 Wait for no default network, an asleep screen and foreground notification 410. Move inside the radius and allow time for a GPS update.
 
 ```sh
+node scripts/simulate-gps.mjs android "$ANDROID_SERIAL" near
+sleep 6
 node scripts/simulate-gps.mjs android "$ANDROID_SERIAL" near
 adb shell dumpsys notification | grep 'NotificationRecord.*com.parapo.*id=411'
 adb shell dumpsys activity services com.parapo | grep isForeground

@@ -2,6 +2,8 @@ package com.parapo
 
 import android.Manifest
 import android.app.*
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -39,11 +41,12 @@ class TripService : Service(), LocationListener {
       return if (sound == "chime" || sound == "pulse") "$base-$sound" else base
     }
 
-    fun alertsEnabled(context: Context, config: String): Boolean {
+    fun alertsEnabled(context: Context, config: String, create: Boolean = true): Boolean {
       val manager = context.getSystemService(NotificationManager::class.java) ?: return false
       if (!manager.areNotificationsEnabled()) return false
       if (Build.VERSION.SDK_INT >= 26) {
         val id = channel(JSONObject(config))
+        if (!create) return (manager.getNotificationChannel(id)?.importance ?: 0) > 0
         val vibrate = id.startsWith("arrival-vibrate")
         val sound = JSONObject(config).getJSONObject("alarm").optString("sound", "default")
         val name = if (vibrate) "Arrival with vibration" else "Arrival"
@@ -83,6 +86,16 @@ class TripService : Service(), LocationListener {
   private val gps by lazy { getSystemService(LocationManager::class.java) }
   private var id = ""
   private var active = false
+  private var lowBattery = false
+  private var observingBattery = false
+  private val batteryReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+      val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+      lowBattery = level >= 0 && scale > 0 && level * 5 <= scale
+    }
+  }
+  private var sampling = TripSampling()
   private var interval = 0L
   private var lastElapsedNanos = 0L
   override fun onBind(intent: Intent?) = null
@@ -126,6 +139,11 @@ class TripService : Service(), LocationListener {
       lastElapsedNanos = 0
       getSharedPreferences("trip", 0).edit().putString("config", raw).putBoolean("arrived", false).apply()
       if (checkReady()) {
+        // Use the same level as the system battery indicator, without polling on every fix.
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let {
+          batteryReceiver.onReceive(this, it)
+        }
+        observingBattery = true
         emit("waiting")
         listen(2000)
       }
@@ -138,8 +156,9 @@ class TripService : Service(), LocationListener {
   private fun checkReady(): Boolean {
     if (!active || session != id) return false
     if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-      return fail("denied")
-    if (!alertsEnabled(this, config.toString())) return fail("notifications")
+      return fail(if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED) "approximate" else "denied")
+    if (!alertsEnabled(this, config.toString(), create = false)) return fail("notifications")
     if (gps?.isProviderEnabled(LocationManager.GPS_PROVIDER) != true) return fail("disabled")
     return true
   }
@@ -191,7 +210,16 @@ class TripService : Service(), LocationListener {
     val lon = Math.toRadians(fix.longitude - place.getDouble("longitude"))
     val a = sin((lat - dest)/2).pow(2) + cos(lat)*cos(dest)*sin(lon/2).pow(2)
     val meters = 12742017.6 * asin(sqrt(a.coerceIn(0.0, 1.0)))
-    if (valid && meters + fix.accuracy <= radius) {
+    val low = lowBattery || getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    val target = if (valid) sampling.intervalMs(meters - radius, fix.accuracy.toDouble(),
+      fix.elapsedRealtimeNanos / 1e9, fix.speed.toDouble(), low) else 0L
+    if (target == 0L) {
+      listen(if (valid) 1000L else 2000L)
+      if (active) emit("weak")
+      return
+    }
+    if (meters + fix.accuracy <= radius) {
+      if (!checkReady()) return
       detach()
       getSharedPreferences("trip", 0).edit().putBoolean("arrived", true).apply()
       val manager = getSystemService(NotificationManager::class.java)
@@ -208,17 +236,7 @@ class TripService : Service(), LocationListener {
       stopSelf()
       return
     }
-    val battery = getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-    val low = (battery != null && battery in 0..20) || getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
-    val gap = meters - radius
-    val seconds = when {
-      !valid || gap <= 250 -> 2
-      gap <= 1000 || fix.speed >= 20 -> 5
-      gap <= 5000 || fix.speed >= 10 -> 15
-      gap <= 20000 -> 60
-      else -> 120
-    }
-    listen(seconds * (if (low && seconds in 15..60 && fix.speed < 10) 1250L else 1000L))
+    listen(target)
     if (active) emit("fix", fix, low)
   }
 
@@ -229,6 +247,12 @@ class TripService : Service(), LocationListener {
 
   private fun detach() {
     active = false
+    if (observingBattery) {
+      unregisterReceiver(batteryReceiver)
+      observingBattery = false
+      lowBattery = false
+    }
+    sampling = TripSampling()
     interval = 0
     try { gps?.removeUpdates(this) } catch (_: SecurityException) {}
   }

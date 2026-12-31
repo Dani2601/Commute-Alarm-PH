@@ -49,4 +49,7 @@ Phase 6 reliability
 - [x] 6.1 Check fix freshness on wake and handle ordered native readings
 - [x] 6.2 Reconcile a missed arrival against the active destination and radius
 - [x] 6.3 Test GPS recovery and arrival with map rendering unavailable in Jest
-- [ ] Run the [Phase 6 device checks](docs/guides/location.md#phase-6-device-checks) on physical Android and iOS phones, including extended offline trips
+- [x] 6.4 Adapt native sampling to low power and distance
+- [x] 6.5 Detect interrupted watches and recheck location and alert permissions
+- [x] 6.6 Refine fast approaches and confirm abrupt GPS jumps
+- [ ] 6.7 Run the [Phase 6 device checks](docs/guides/location.md#phase-6-device-checks) on physical Android and iOS phones, including extended offline trips

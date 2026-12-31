@@ -33,18 +33,20 @@ export function useLiveTrip(params: Routes['Live'], paused: boolean) {
     const subscription = AppState.addEventListener('change', state => {
       setActive(state === 'active');
       if (state === 'active') {
-        tracker.refresh();
+        const interrupted = tracker.refresh();
         recoverTrip()
           .then(trip => {
-            if (trip?.name !== 'Arrival') return;
+            if (!trip || trip.name === 'Live') return;
             const { place, alarm } = trip.params;
             if (
               place.id === params.place.id &&
               place.latitude === params.place.latitude &&
               place.longitude === params.place.longitude &&
               alarm.radius === params.alarm.radius
-            )
-              tracker.confirmArrival();
+            ) {
+              if (trip.name === 'Arrival') tracker.confirmArrival();
+              else interrupted();
+            }
           })
           .catch(() => {});
       }

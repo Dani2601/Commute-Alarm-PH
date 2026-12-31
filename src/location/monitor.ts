@@ -9,7 +9,7 @@ export type Problem =
   | 'unavailable';
 export type LocationEvent =
   | ({ status: 'fix'; interval?: number; lowBattery?: boolean } & Fix)
-  | { status: 'waiting' | 'arrived' | Problem };
+  | { status: 'waiting' | 'weak' | 'arrived' | Problem };
 export type Reading =
   | { status: 'waiting' | 'weak' | 'stale' | 'arrived' | Problem }
   | {
@@ -30,6 +30,8 @@ export function monitor(
   update: (reading: Reading) => void,
 ) {
   let stopped = false;
+  let tracking = false;
+  let revision = 0;
   let lastTimestamp = -Infinity;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let expiresAt: number | undefined;
@@ -46,6 +48,7 @@ export function monitor(
   }
   function receive(event: LocationEvent) {
     if (stopped) return;
+    revision++;
     if (event.status === 'arrived') {
       stopped = true;
       clearTimeout(timeout);
@@ -56,7 +59,8 @@ export function monitor(
       clearTimeout(timeout);
       expiresAt = undefined;
       update({ status: event.status });
-      if (event.status === 'waiting') expireAfter(freshnessMs);
+      tracking = event.status === 'weak' || event.status === 'waiting';
+      if (tracking) expireAfter(freshnessMs);
       return;
     }
     const age = Date.now() - event.timestamp;
@@ -67,6 +71,7 @@ export function monitor(
       event.timestamp <= lastTimestamp
     )
       return;
+    tracking = true;
     lastTimestamp = event.timestamp;
     // A longer sampling target affects the display only, never arrival eligibility.
     const interval = event.interval ?? 0;
@@ -102,11 +107,18 @@ export function monitor(
       position: { latitude: event.latitude, longitude: event.longitude },
     });
   }
-  receive({ status: 'waiting' });
+  update({ status: 'waiting' });
+  expireAfter(freshnessMs);
   const unsubscribe = watch(receive);
   return {
     refresh() {
       if (expiresAt !== undefined && Date.now() >= expiresAt) expire();
+      const checked = revision;
+      return () => {
+        // A newer native event (including a permission error) takes precedence.
+        if (tracking && checked === revision)
+          receive({ status: 'unavailable' });
+      };
     },
     confirmArrival() {
       receive({ status: 'arrived' });

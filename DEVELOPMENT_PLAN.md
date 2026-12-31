@@ -13,6 +13,10 @@ Phase 5 uses [online maps](docs/guides/maps.md) with local destination search, p
    - Phase 6.1 checks GPS freshness, ordering and accuracy during signal loss and recovery.
    - Phase 6.2 checks screen-off tracking and recovery of a single pending arrival.
    - Phase 6.3 checks travel without connectivity and network loss during a trip. Follow the [device checks](docs/guides/location.md#background-and-recovery-checks).
+   - Phase 6.4 adjusts distant sampling for low power while preserving close-range updates.
+   - Phase 6.5 handles interrupted watches and permission changes during live trips.
+   - Phase 6.6 speeds up sampling on fast approaches and checks abrupt GPS jumps.
+   - Phase 6.7 covers physical-device validation and extended trips.
 7. Review privacy and permissions, configure signing, icons and launch screens, and test release builds.
 
 OS scheduling can delay location updates. Silent mode and notification restrictions can suppress alerts. Never promise tracking after force-stop or power loss. Keep the first release free, local and account-free.
